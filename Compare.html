@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>999 · 序章到两条选门路线的双屏对照</title>
+<style>
+*{box-sizing:border-box}body{background:#091322;color:#e0ebfa;font:16px/1.7 system-ui;margin:auto;padding:28px 4%;max-width:1120px}header{color:#71d6cb;letter-spacing:2px;font-size:13px}h1{line-height:1.3;font-size:clamp(22px,4vw,34px);margin:8px 0 18px}
+button{font:inherit;background:#17283c;color:inherit;padding:7px 16px;border:1px solid #3a536e;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:#80e3d6;color:#021421}nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}nav button{padding:6px 2px}@media(max-width:600px){nav button{font-size:12px}nav{grid-template-columns:repeat(3,1fr)}nav button:first-child{grid-column:span 3}main figure{padding:4px}main figcaption{font-size:12px}}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin:20px auto}figure{margin:0;padding:12px;background:#040911;border:1px solid #26344b;border-radius:9px}figcaption{color:#aecced;margin-bottom:10px}img{height:min(53vw,480px);max-width:100%;object-fit:contain;image-rendering:pixelated}p{color:#b7c7d9}article{border-left:3px solid #efc270;padding:2px 16px}small{color:#9aaeca}
+details{margin:16px 0;color:#9fdbdd}summary{cursor:pointer}#extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:6px;padding-top:14px}#extras img{display:block;height:auto;width:100%}dialog{background:#040911;border:1px solid #487485;padding:7px}dialog img{display:block;width:auto;height:min(80vh,100vw,820px)}dialog::backdrop{background:#020813de}#close{display:block;margin:0 0 6px auto}main img{cursor:zoom-in}
+</style>
+<header>999　/　A01 / M10a / A11b / B11b　·　双屏实测　<a style="color:inherit" href="Timing.html">倒计时试听与性能复测 ↗</a></header>
+<h1>从序章到 4 号门与 5 号门</h1>
+<nav aria-label="选取对照场景"></nav>
+<main><figure><figcaption>NDS · ACG 汉化版</figcaption><img id="ds" alt="DeSmuME 双屏截图"></figure><figure><figcaption>3DS · 本地原型</figcaption><img id="native" alt="Azahar 双屏截图"></figure></main>
+<article id="desc" aria-live="polite"></article>
+<p>使用左右方向键切换，点下方缩略图可放大。两侧按相同双屏高度显示，截图来自 DeSmuME 和 Azahar 的帧缓冲。从离开船舱起含轻微剧透。最新音画实测请查看上方链接。</p>
+<details><summary>查看 3DS 版的其他测试画面（含谜题线索）</summary>
+<div id="extras"></div></details>
+<dialog><button id="close">关闭</button><img alt="放大的双屏画面"></dialog>
+<small>测试边界　A01b 序章、A01 三等船舱、A01d 镜子剧情、A01e 走廊、M10a 大楼梯选门和两条门后剧情。测试用游戏资源来自本地副本。</small>
+<script>
+const scenes=[
+["开场倒计时","ds4200","intro","原版上屏倒计时、下屏船体。3DS 上屏沿用 NDS 数字和倒计时音效，下屏使用 PC 版的高清船体镜头，按 4∶3 裁切。烟囱升起时每秒 30 帧。"],
+["醒来","ds5786","voice","上屏对白，下屏旁白。日语配音来自 PC，文字沿用 ACG 字模。上屏取景更宽，换行位置和出现速度与 NDS 有差别。"],
+["剧情菜单","dsMenu","menu","在序章按下或点 MENU 展开。这个时间点只能存档，地图、计算器和文件保持灰色。3DS 使用 PC 按钮图。"],
+["对话记录","dsHistory","history","按上回看。NDS 可在下屏回看旁白。原型按顺序合并最近 128 条旁白和人物对白，人物对白用黄色显示。按 B 关闭。"],
+["密室教学","dsTutorial","tutorial","执行原版首次进入房间的教学脚本。两边都是同一句方向键提示。3DS 另在左下角留出存档入口。"],
+["自由调查","ds16800","room","下屏点物件或方向箭头。3DS 使用 PC 场景和调查轮廓，转身时经过三张中间画面，细小物件的触摸范围可能不同。"],
+["洗手台近景","dsZoom","zoom","上屏仍能看到房间全景，下屏进入洗手台近景。3DS 采用 PC 场景重新取景，按 B 或点下方箭头返回。"],
+["取得相框","dsPickup","pickup","拾取触发道具界面。3DS 使用 PC 的模型和贴图，支持在下屏拖动旋转。初始角度、光照和按钮样式与 NDS 不同。"],
+["调查相框","dsInspect","inspect","按 R 调查，说明在上屏，模型留在下屏。关闭道具栏后继续刚才的拾取事件。"],
+["房间地图","map1","map","按 X 在上屏查看，三个方向使用从 NDS 参考画面提取的静态地图。下屏保留房间。原型没有连续移动或动态追踪。"],
+["逃出船舱","../stairsDS/page58695","hallway","第一间密室结束后，NDS 与 3DS 都从天花板向下移到积水处。3DS 使用 PC 的 960×1088 长图，旁白和菜单留在下屏。"],
+["楼梯相遇","../stairsDS/page63494","together","人物身份沿用 NDS 剧情进度。上屏组合两名角色的 PC 立绘、眼睛和嘴型，下屏保留场景与旁白。人物站位和换行随宽屏调整。"],
+["门前特写","../stairsDS/page66434","closeup","按照原版的出场顺序把两张面部特写叠在上屏，下屏保留大厅全景。头像从 PC 立绘取景，表情、裁切位置和 NDS 有差异。"],
+["积水处","../stairsDS/page79243","corners","同一段对白。上屏叠加两张角落特写，下屏保留黑底旁白。原版在人物切换时移动姓名框。"],
+["大厅对话","../stairsDS/page84715","duo","两名角色同时出现。站位按 NDS 脚本的横坐标调整，3DS 的上屏更宽，可以看到更多背景。"],
+["同伴选择","../door4DS/partners","partners","选项顺序、字模、边框和两侧光标来自 NDS。下屏用一个窗口呈现全部答案，点左下角 MENU 可以存档。"],
+["进入规则","../door4DS/rule","rule","上屏保留原问题，下屏三项均可触摸。方向键移动光标，按 A 确认。"],
+["数字根","../door4DS/root","root","这里保留四个选项。回答结果会写入当前剧情状态，在选门记录中一起恢复。"],
+["选门记录","../door4DS/door","door","到达选门页时，3DS 原型另存一份独立记录。下屏提示是新增功能，可从标题第六项读取。"],
+["4 号门后","../door4DS/page144203","door4-branch","同一段双人对话。右侧特写保留左边的角色，姓名框也随说话人移到右边。"],
+["5 号门后","../door5DS/page138305","door5-branch","一等舱门牌前的同一句对白。上屏放角色特写，下屏保留门牌和旁白。"]
+];
+const nav=document.querySelector("nav");let current=0;
+function show(n){current=(n+scenes.length)%scenes.length;const [title,left,right,text]=scenes[current];document.querySelector("#ds").src="local/reference/"+left+".png";document.querySelector("#native").src="local/"+right+".png";document.querySelector("#desc").textContent=text;Array.from(nav.children).forEach((el,i)=>el.setAttribute("aria-pressed",i===current));}
+scenes.forEach(([label],i)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>show(i);nav.appendChild(b)});show(0);
+const dlg=document.querySelector('dialog');
+document.getElementById('close').onclick=()=>dlg.close();
+function zoom(source){dlg.querySelector('img').src=source;dlg.showModal()}
+document.querySelectorAll("main img").forEach(im=>im.onclick=()=>zoom(im.src));
+for(const [name,title] of Object.entries({rotated:"拖动旋转",turn:"转身中间帧",bag:"组合道具",clue:"查看照片",dial:"行李箱",notice:"取得文件",file:"密室文件",guide:"操作说明",help:"原版帮助",calc:"计算器",cards:"门锁",inserted:"插卡后",stacked:"交错特写",partners:"第一组选项",rule:"第二组选项",root:"第三组选项",door:"选门与存档","door4-clear":"二等舱入口","door5-clear":"一等舱入口"})){
+const b=document.createElement("button");const im=document.createElement("img");im.src="local/"+name+".png";im.loading="lazy";im.alt=title;b.append(im,title);b.onclick=()=>zoom(im.src);document.getElementById("extras").append(b)}
+document.onkeydown=e=>{if(dlg.open)return;if(e.key==="ArrowLeft")show(current-1);if(e.key==="ArrowRight")show(current+1)};
+</script></html>

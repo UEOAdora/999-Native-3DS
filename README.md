@@ -1,0 +1,59 @@
+# 999 Native 3DS
+
+在 Azahar 中体验《极限脱出 9小时 9人 9扇门》的双屏叙事。程序在本地读取玩家自备的 NDS 汉化版和 PC 版，使用 NDS 的剧情分支、触摸调查和终盘数独，配合 PC 版的高清场景、角色立绘与日语配音。
+
+**这里仅提供非官方项目源码和构建说明。** 仓库不提供游戏镜像、游戏文本包、汉化补丁、语音、音乐、图片、视频、存档、模拟器或可直接运行的游戏。请只使用有权使用的副本，勿上传或分发生成的游戏文件。原作与汉化内容的权利归各自权利人所有。
+
+> **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text and Japanese voices. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
+
+## 游玩与进度
+
+- 上屏显示角色和对白，下屏显示旁白、调查场景与触摸操作。开场倒计时、船体爆炸、剧情影片和片尾会完整播放，按键和触屏都不能提前结束。回到对白后，仍可点按补齐文字或进入下一句。
+- 按 **SELECT** 打开分支地图。只可跳转到已到达的节点，确认跳转前会记录当前位置。通过「特别 → 跳转前」可以返回。
+- 按 **START** 存取进度。提供 12 个手动栏和 4 个轮换自动栏。模拟 SD 卡保存进度与设置，请另行备份。无法直接导入 NDS 存档。
+- 按 **上** 查看对话记录，按 **Y** 重听配音。剧情中按 **下** 打开菜单。调查时用 **L** 看道具、**R** 看文件、**X** 看地图、**Y** 打开计算器。
+
+已用自动路线验证六个结局，流程图覆盖 63 个节点。部分角色动作、机关界面、图片、音效及构图有差异，尚未逐句核完配音或按正常阅读速度通关全部路线。建议分栏保存。
+
+## 本地构建
+
+已测试 Windows x64、Python 3.12 和 Azahar 2127.1.1（DSP HLE）。目前生成面向 Azahar 的固定地址 3DSX，不能直接安装到实机。
+
+1. 把本仓库和 [999-Nonary-Integrator](https://github.com/UEOAdora/999-Nonary-Integrator) 克隆到同一父目录。后者提供脚本解析、资源读取和语音对齐表。
+2. 同级新建 `NDS`，放入日版底本的 ACG 汉化镜像。版本必须匹配相邻项目 `resources.py` 的 `ROM_SHA`。同级 `ZETNG` 放入 PC 游戏目录，工具会按 `ze1_data.bin` 查找并校验资源。当前 3DS 构建只验证过这一组输入。
+3. 将下列依赖准备到本仓库的 `local` 目录。将 FFmpeg 加入 PATH，并确认系统安装了微软雅黑常规和粗体。请为中间缓存、影片和最终镜像留足磁盘空间。
+4. 在项目根目录打开 PowerShell，运行下方构建命令。首次导入会使用 DeSmuME 读取本地镜像的临时副本并生成原版参考画面。
+
+```text
+workspace/
+  NDS/                          自备的 .nds 文件
+  ZETNG/                        含 ze1_data.bin 的 PC 游戏目录
+  999-Nonary-Integrator/
+  999-Native-3DS/
+    Build.ps1
+    local/
+      azahar-2127.1.1/          仅放一个 azahar-* 便携目录
+        azahar.exe
+        user/sdmc/              首次运行模拟器后确认该目录存在
+      core/desmume_libretro.dll  Windows x64
+      opt/devkitpro/
+        devkitARM/              GCC 16.1.0，包含 ARMv6K FPU 库和 3dsx.ld
+        libctru/                含 libctru、Citro2D、Citro3D
+        portlibs/3ds/lib/       libturbojpeg.a 和 liblz4.a
+```
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\Build.ps1 -Image -Reimport
+.\.venv\Scripts\python.exe tools\image_pack.py --verify local\999-Standalone.3dsx
+.\Play.cmd
+```
+
+后续仅改运行时代码时可用 `./Build.ps1 -Image` 复用缓存。构建脚本也接受 `-Python` 和 `-Zig` 指定工具路径。单文件版约 3.26 GiB，内含个人本地导入的资源，请勿提交至 Git。
+
+## 测试与反馈
+
+[开发与测试记录](DEVELOPMENT.md) 包含控制说明、存档恢复、构建细节和测试范围，**涉及解谜和结局剧透**。其中的 HTML 对照页需在本地生成截图和日志后查看。自动测试构建使用独立存档环境，请勿用它游玩。
+
+如遇问题，请在 [Issues](https://github.com/UEOAdora/999-Native-3DS/issues) 提交模拟器版本、渲染后端、所在章节、复现步骤以及预期和实际表现。请勿附上镜像、游戏资源、个人路径或完整存档。

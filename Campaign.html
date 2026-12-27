@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>999 · 线索与选门后双屏对照</title>
+<style>
+:root{color-scheme:dark;--aqua:#64ead7;--honey:#ffc466;--line:#25415a}
+*{box-sizing:border-box}
+body{margin:0;background:#07121e;color:#f0f6fb;font:16px/1.65 "Microsoft YaHei UI",sans-serif}
+main{width:min(1060px,95%);margin:2rem auto}
+header,nav,section{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+a{color:var(--aqua);text-underline-offset:4px}
+header{border-bottom:1px solid var(--line);padding:.6rem 0 1.3rem}
+small,figcaption{font:600 .88rem/1.6 "Consolas","Microsoft YaHei",sans-serif;letter-spacing:.06em;color:var(--aqua)}
+h1{font-size:clamp(1.55rem,3vw,2.25rem);margin:.3rem 0;line-height:1.25}
+nav{margin:1.1rem 0;justify-content:flex-start;gap:.55rem}
+button{font:inherit;border:1px solid var(--line);background:#0c2133;color:inherit;padding:.4rem .75rem;cursor:pointer;border-radius:5px}
+button[aria-pressed=true]{background:var(--honey);border-color:var(--honey);color:#081420;font-weight:bold}
+button:hover,button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+section{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+figure{margin:0;border:1px solid var(--line);background:#050c16;padding:.7rem;display:flex;flex-direction:column;align-items:center}
+figcaption{margin-bottom:.75rem}
+img{display:block;height:auto;width:100%;max-width:400px;max-height:480px;object-fit:contain}
+img.ds{image-rendering:pixelated;max-width:320px}
+p{color:#b9cedd;margin:1rem 0}
+footer{border-top:1px solid var(--line);padding:1rem 0;color:#94adc2;font-size:.9rem}
+@media(max-width:700px){section{grid-template-columns:1fr}nav{gap:.5rem}button{padding:.35rem .6rem}}
+</style>
+<main>
+<header><div><small>999　/　NATIVE 3DS　 /　AZAHAR</small><h1>线索与选门后的双屏对照</h1></div>
+<a href="Compare.html">序章与三等船舱 ↗</a></header>
+<nav aria-label="场景"></nav>
+<section><figure><figcaption></figcaption><img></figure><figure><figcaption></figcaption><img></figure></section>
+<p aria-live="polite" id="detail"></p>
+<footer>按 ← → 切换。本页仅读取本机 local 目录下的模拟器截图。原版画面来自 ACG 汉化镜像和 DeSmuME，3DS 画面来自 Azahar。部分场景和队伍信息涉及轻微剧透。</footer>
+</main>
+<script>
+const slides=[
+ ['4 号门','NDS　/　二等船舱','door4DS/s43','3DS　/　二等船舱','qa/run-entry4','同一调查入口。PC 宽屏素材能看到更多左右细节，原版能看到更多地面。触摸位置根据当前视图计算，方向键可以轮选可调查对象。'],
+ ['5 号门','NDS　/　一等船舱','door5DS/s43','3DS　/　一等船舱','qa/run-entry5','同一调查入口。3DS 上屏显示场景，下屏用于调查。界面已经改成中文，画面构图仍与原版有差别。'],
+ ['红字纸条','NDS　/　ACG 版道具栏','fullDS/s5','3DS　/　再次调查','qa/run-cn-red-again','同一张纸条。左侧为原版拾取画面，右侧为重复调查。3DS 版用原版中文笔迹显示道具、缩略图和场景中的纸条。'],
+ ['拾取前后','3DS　/　拾取前','qa/run-cn-sink','3DS　/　拾取后','qa/run-cn-taken','下屏同一位置。纸条和字迹共用同一个显隐条件，取走物品后露出原来的底图。'],
+ ['4 号门地图','NDS　/　镜头方位','qa/ds-map4','3DS　/　镜头方位','qa/run-map4','调查时按 X 打开当前区域。使用 NDS 的分区、位置和方向，底图来自 PC 版。再按 X 返回。'],
+ ['5 号门地图','NDS　/　镜头方位','qa/ds-map5','3DS　/　镜头方位','qa/run-map5','这是另一条路线的入口。地图随调查视角切换，可以核对方向和所在房间。'],
+ ['4 号门右转','NDS　/　右转一次','qa/ds-right4','3DS　/　右转一次','qa/run-right4','两边都从入口点下屏右箭头。3DS 可用方向键轮选物件，按 A 调查。'],
+ ['5 号门右转','NDS　/　右转一次','qa/ds-right5','3DS　/　右转一次','qa/run-right5','同一操作在另一条路线的落点。测试还检查了左转回到原视角和原方位。'],
+ ['确认移动','NDS　/　第一次点通道','qa/ds-move4','3DS　/　第一次点通道','qa/run-move','白色箭头标出可以前进的位置。点箭头或按 A 移动，按 B 取消。'],
+ ['文件','NDS　/　文件与帮助','qa/ds-book4','3DS　/　文件与帮助','qa/run-files4','R 打开目录。上屏保留 ACG 文件内容，下屏把操作说明改为 3DS 版按键。'],
+ ['道具','3DS　/　道具栏','qa/run-inventory','3DS　/　检查模型','qa/run-mesh','按 Y 预览所选物件。方向键或拖动可旋转，按 X 放大，按 A 调查。'],
+ ['镜头平移','3DS　/　起点','qa/run-sweep-start','3DS　/　终点','qa/run-sweep-end','独立的镜头测试。上屏在原尺寸长图上横向移动，下屏保持不动。测试还会核对中间帧。'],
+ ['流程图','3DS　/　4 号门路线','qa/flow4','3DS　/　5 号门路线','qa/flow5','两份独立测试进度。上屏显示全图和同行成员，下屏只显示已到达的节点名称。按 SELECT 打开，方向键选择，按两次 A 跳转，B 取消。'],
+ ['再次选门','3DS　/　大病室后的选项','qa/choice2','3DS　/　7 号门后','qa/surgery','这里展示原生版的选项与后续密室入口。加载选门节点可以重新选择。'],
+ ['后续调查','3DS　/　手术室','qa/surgery','3DS　/　实验室','qa/laboratory','左右来自两次独立测试。均已验证打开记录和计算器，返回调查，再读回选门记录。']
+];
+let current=0;
+const nav=document.querySelector('nav');
+slides.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);nav.append(b)});
+function show(n){
+ current=(n+slides.length)%slides.length;
+ const slide=slides[current];
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
+ document.querySelectorAll('figure').forEach((f,i)=>{
+ const img=f.querySelector('img'), caption=slide[1+2*i];
+ f.querySelector('figcaption').textContent=caption;
+ img.alt=caption;img.className=caption.startsWith('NDS')?'ds':'';
+ img.src='local/'+slide[2+2*i]+'.png';
+ });
+ document.getElementById('detail').textContent=slide[5];
+}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(current+(e.key==='ArrowLeft'?-1:1));}});
+show(0);
+</script>
+</html>

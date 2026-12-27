@@ -1,0 +1,10 @@
+ndspy==4.2.0
+Pillow==11.3.0
+numpy==2.0.2
+soxr==1.1.0
+soundfile==0.13.1
+scipy==1.13.1
+ziglang==0.13.0
+pyelftools==0.33
+etcpak==0.9.15
+lz4==4.4.5

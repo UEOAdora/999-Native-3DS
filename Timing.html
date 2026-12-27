@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>999 · 开场倒计时、第一间密室与大楼梯实测</title>
+<style>
+*{box-sizing:border-box}
+body{background:#091322;color:#e0ebfa;font:16px/1.7 system-ui;margin:auto;padding:32px 5%;max-width:1024px;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;gap:18px}
+a,header,b{color:#80e3d6}a:hover{color:white}h1{font-size:clamp(24px,4.8vw,40px);line-height:1.25;margin:18px 0 6px}
+h2{font-size:21px;margin:28px 0 10px}p{margin:10px 0;color:#b9cadf}small{display:block;color:#a5bad4;font-size:14px;margin-top:10px}
+section{border-top:1px solid #293f57;margin:26px 0 0}
+.sound{padding:16px 18px;background:#101f33;margin:12px 0;border-radius:8px}
+.sound div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+audio{width:min(60%,365px);height:34px;color-scheme:dark}
+.strip{margin:14px 0 0;position:relative;background:repeating-linear-gradient(90deg,#26405c 0 1px,transparent 1px 7.54717%),#081324;height:44px;border-radius:4px}
+.strip i,.strip span{position:absolute;width:3px;background:#7de2d4;height:65%;top:17.5%;border-radius:4px}
+#before i{background:#ffc375}.strip span{height:100%;top:0;width:2px;background:white}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 10px;text-align:right;border-bottom:1px solid #23384e}
+th{font-weight:500;color:#a6bcda}td:first-child,th:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+details{margin:15px 0;color:#c4d6ec}summary{cursor:pointer;color:#87ded4}
+@media(max-width:600px){body{padding:20px 4%}td,th{padding:7px 3px;font-size:13px}header{font-size:12px}.sound div{display:grid}audio{width:100%}.sound{padding:12px}h2{font-size:19px}}
+#chart{background:#081324;border-radius:8px;margin:16px 0;padding:14px 14px 6px}#chart svg{display:block;width:100%;height:84px;overflow:visible}#chart p{font-size:14px;margin:5px 0}
+#chart label{display:flex;align-items:center;gap:15px;flex-wrap:wrap}#chart input{flex:1;accent-color:#79dbd2;min-width:130px}#chart output{font-size:14px}#chart>div{padding:4px 0;border-top:1px solid #1e3446}
+#draw td:nth-child(3),#draw td:nth-child(5){color:#80e3d6}
+@media(max-width:520px){#ship td,#draw td{font-size:12px}#chart{padding:10px 6px}}
+</style>
+<header><span>999　/　A01　·　AZAHAR 2127.1.1</span><a href="Compare.html">双屏截图对照 ↗</a></header>
+<h1>双屏开场与过场流畅度</h1>
+<section id="cinema" hidden>
+<h2>当前版本 · 30 帧影片实测</h2>
+<p id="shipSummary"></p>
+<table><thead><tr><th>下屏船体</th><th>变化次数</th><th>平均间隔</th><th>95% 以内</th><th>最长</th></tr></thead><tbody id="newShip"></tbody></table>
+<p id="filmSummary"></p>
+<details><summary>展开 15 段影片的逐帧统计</summary>
+<table><thead><tr><th>片段</th><th>提交帧</th><th>中位</th><th>95% 以内</th><th>最长</th><th>音画偏差</th></tr></thead><tbody id="newMovies"></tbody></table>
+</details>
+<small>时间单位为毫秒。Azahar 独立播放全部影片，按提交时间计算间隔。NDS 统计下屏变化超过 30 个像素的刷新，高清下屏统计可见区域变化超过 30 个 ETC1 图块的刷新。音画偏差以 DSP 播放位置为准，不含显示器或扬声器延迟。</small>
+</section>
+<h2 id="routeLabel">整条路线的历史记录</h2>
+<a href="#stairs" id="stairsLink" hidden>查看脱出后的大楼梯测试 ↓</a>
+<p id="lead">本页需要本地完整测试记录。请按 README 的验证步骤生成 local/timing.js。</p>
+<main hidden>
+<section>
+<h2>倒计时试听</h2>
+<p>两段都从影片第 13.5 秒开始。每条竖线代表一次提示音峰值，白线跟随播放进度。先听旧版中间两处紧挨着的“滴”，再切换到新版。</p>
+<div class="sound"><div><strong>调整前 · 11 声</strong><audio controls preload="metadata" aria-label="调整前的倒计时" src="local/qa/clock-before.wav"></audio></div><div id="before" class="strip" aria-hidden="true"></div></div>
+<div class="sound"><div><strong>调整后 · 9 声</strong><audio controls preload="metadata" aria-label="调整后的倒计时" src="local/qa/clock-after.wav"></audio></div><div id="after" class="strip" aria-hidden="true"></div></div>
+<p id="ticks"></p>
+<small>试听取自本地导入的音轨，首尾各淡化 50 毫秒。混音间隔由模拟器内的 NDSP 采集，每个检测窗口约 4.9 毫秒。未经过电脑扬声器或麦克风。</small>
+<details><summary>逐个查看间隔（毫秒）</summary>
+<table><thead><tr><th>数字</th><th>NDS 换字</th><th>3DS 换字</th><th>3DS 混音</th></tr></thead><tbody id="times"></tbody></table>
+<small>NDS 的 9 带淡入，从 8 开始比较。3DS 的 9 从亮起后的稳定画面起算。归零时保留静默。</small></details>
+</section>
+<section>
+<h2>进水后的门锁对白</h2>
+<table><thead><tr><th>版本</th><th>游戏用时</th><th>实际用时</th><th>模拟速度</th></tr></thead><tbody id="door"></tbody></table>
+<p id="music"></p>
+<div id="views" style="display:flex;gap:20px;flex-wrap:wrap"></div>
+<small>同一便携版 Azahar，OpenGL，2 倍内部渲染，CPU 100%，关闭音频拉伸。比较脚本第 172 行开始至第 184 行结束。应用静止时会停止重绘，此时 App FPS 不能单独说明模拟速度。</small>
+</section>
+<section>
+<h2>五段影片的播放情况</h2>
+<table><thead><tr><th>片段</th><th>提交帧</th><th>中位</th><th>95% 以内</th><th>最长</th><th>音画偏差</th></tr></thead><tbody id="movies"></tbody></table>
+<small>以本次完整剧情记录的实际缓存版本为准。时间单位为毫秒。帧间隔按电脑实际时间计算，音画偏差取提交各帧时音轨采样位置与该帧目标时刻之差的最大绝对值。音轨结束后停留的尾帧不计入偏差。数据不含系统音频缓冲和显示器延迟。</small>
+<h2>下屏船体的实际画面变化</h2>
+<p id="movement"></p>
+<table><thead><tr><th>版本</th><th>变化次数</th><th>平均</th><th>标准差</th><th>95% 以内</th><th>最长</th></tr></thead><tbody id="ship"></tbody></table>
+<div id="chart"><label>查看画面间隔 <input id="scroll" type="range" min="0" value="36" step="1"><output id="windowCount" for="scroll"></output></label>
+<small>纵轴为每次画面变化的间隔（毫秒）。拖动滑块查看不同位置，同一行的起伏越小，画面变化越均匀。</small></div>
+<p>对照记录按下屏的实际变化计数。即使每帧都提交，画面仍会有重复。NDS 采用 DeSmuME 输出的音频采样时钟，3DS 按缓存画面与提交时间计算。原版录制时有调查停留，两边不比较通关总用时。</p>
+</section>
+<section>
+<h2>场景和道具绘制</h2>
+<table><thead><tr><th>场景</th><th>原最长</th><th>现最长</th><th>原慢帧</th><th>现慢帧</th></tr></thead><tbody id="draw"></tbody></table>
+<small>比较完整路线中每次非影片绘制的耗时（毫秒）。慢帧指绘制达到 50 毫秒的帧，包含加载纹理的时间。道具栏单列，调查时弹出的对话计入剧情对白。</small>
+<h2>调查与声音</h2>
+<p id="rest"></p>
+<p id="limits"></p>
+<p id="brief"></p>
+<small>数据取自本地 ACG 汉化 NDS 与自备 PC 资源，使用自动输入跑通一条路线。大楼梯的单独复测另列。</small>
+</section>
+</main>
+<section id="stairs" hidden>
+<h2>脱出后的走廊与大楼梯</h2>
+<p id="stairsSummary"></p>
+<table><thead><tr><th>场景</th><th>原最长</th><th>预读后最长</th><th>原慢帧</th><th>预读后慢帧</th></tr></thead><tbody id="storyDraw"></tbody></table>
+<p id="stairsAudio"></p>
+<small>各阶段按最近显示的文本划分。表中最长耗时以毫秒计，慢帧指单次绘制耗时达到 50 毫秒。计时包括绘制时等待纹理载入的时间，不含提前读取资源的时间。两次均使用独立测试存档，在双人同屏时读档一次。DSP 统计反映模拟器内部混音，无法衡量耳机或扬声器的实际延迟。</small>
+</section>
+<script src="local/cinema.js"></script>
+<script src="local/timing.js"></script>
+<script src="local/stairs.js"></script>
+<script>
+const el = id=>document.getElementById(id);
+const range = list=>Math.min(...list)+'～'+Math.max(...list);
+function row(id,cells) {
+  const tr=el(id).insertRow();
+  for(const cell of cells)tr.insertCell().textContent=cell;
+}
+if (window.cinemaStats) {
+  const d=window.cinemaStats;
+  const names=['双屏开场','舱内进水','密室开始','逃出','成功提示','楼梯 040','楼梯 020','楼梯 021','红色警报','楼梯 010','走廊 011','过场 040','走廊 021','过场 030','走廊 031'];
+  el('cinema').hidden=false;
+  el('shipSummary').textContent='烟囱镜头连续 '+d.funnel[0]+' 帧均有变化，平均 '+d.funnel[1]+' FPS，帧间隔中位数 '+d.funnel[2]+' 毫秒。最长间隔 '+d.funnel[4]+' 毫秒。';
+  d.ship.forEach(([count,avg,sd,p95,max],i)=>row('newShip',[i?'3DS · PC 画面':'NDS · ACG',count,avg,p95,max]));
+  el('filmSummary').textContent='全程提交 '+d.frames+' 帧，未跳过影片。倒计时画面每 '+range(d.digits)+' 毫秒换字，9 声提示音间隔 '+range(d.gaps)+' 毫秒。';
+  d.rows.forEach((f,i)=>row('newMovies',[names[i],...f.slice(0,5)]));
+}
+function motion(d) {
+  const labels=d.ship.length===3?['NDS','3DS 更早记录','3DS 本轮记录']:['NDS','3DS 本轮记录'];
+  const colors=['#aac9f5','#ffc375','#7fe3d6'];
+  const count=Math.min(...d.motion.map(x=>x.length));
+  const span=Math.min(48,count);
+  const slider=el('scroll');
+  slider.max=count-span;
+  const panels=d.motion.map((gaps,i)=>{
+    row('ship',[labels[i],...d.ship[i]]);
+    const panel=document.createElement('div');
+    const title=document.createElement('p');
+    title.textContent=labels[i];
+    const color=colors[i===labels.length-1?2:i];
+    title.style.color=color;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    line.setAttribute('aria-hidden','true');
+    panel.append(title,line);
+    el('chart').append(panel);
+    return {line,gaps,color};
+  });
+  function refresh(){
+    const start=Number(slider.value);
+    el('windowCount').value='第 '+(start+1)+'～'+(start+span)+' 次';
+    for(const {line,gaps,color} of panels){
+      const width=line.clientWidth;
+      const y=n=>106-n*0.6;
+      const pts=gaps.slice(start,start+span).map((n,i)=>(33+i*(width-36)/(span-1))+','+y(n)).join(' ');
+      line.innerHTML=[50,100,150].map(n=>'<text x="0" y="'+(y(n)+4)+'" font-size="11" fill="#9eb4c9">'+n+'</text><path stroke="#274056" stroke-dasharray="3 5" d="M30 '+y(n)+'H'+width+'"/>').join('')+'<polyline fill="none" stroke="'+color+'" stroke-linejoin="round" stroke-width="2" points="'+pts+'"/>';
+    }
+  }
+  slider.oninput=refresh;
+  window.addEventListener('resize',refresh);
+  refresh();
+  const last=d.ship[d.ship.length-1];
+  el('movement').textContent='本轮记录的 '+last[0]+' 次画面变化平均相隔 '+last[1]+' 毫秒。95% 在 '+last[3]+' 毫秒以内，最长 '+last[4]+' 毫秒。';
+}
+function show(d) {
+  el('routeLabel').textContent=d.films[0][0]===425?'旧版 15 帧缓存 · 船舱剧情回归记录':'船舱剧情回归记录';
+  el('lead').textContent='完整播放 '+d.films.reduce((n,x)=>n+x[0],0)+' 帧影片，完成 '+d.actions+' 步调查，用时 '+d.seconds+' 秒。全程平均模拟速度 '+d.speed+'%。';
+  const players=[...document.querySelectorAll('audio')];
+  players.forEach((audio,i)=>{
+    const lane=el(i?'after':'before');
+    for(const ms of d.tones[i]) {
+      const tick=document.createElement('i');
+      tick.style.left=(ms-13500)/132.5+'%';
+      lane.append(tick);
+    }
+    const bar=document.createElement('span');
+    lane.append(bar);
+    function update(){bar.style.left=Math.min(99.9,audio.currentTime/13.25*100)+'%'}
+    function frame(){update();if(!audio.paused)requestAnimationFrame(frame)}
+    audio.addEventListener('play',()=>{players[1-i].pause();frame()});
+    audio.addEventListener('seeked',update);
+  });
+  el('ticks').textContent='音轨内每 1.2 秒一声。模拟器混音测得 '+range(d.gaps)+' 毫秒，画面换字间隔 '+range(d.digits)+' 毫秒。';
+  d.digits.forEach((x,j)=>row('times',[(9-j)+' → '+(8-j),d.nds[j-1]??'—',x,d.gaps[j]??'—']));
+  if(d.old)row('door',['调整前',d.old[1]+' 秒',d.old[0]+' 秒',d.old[2]+'%']);
+  row('door',['调整后',d.door[1]+' 秒',d.door[0]+' 秒',d.door[2]+'%']);
+  el('music').textContent='背景音乐改用 4 个半秒缓冲块轮换。门锁段的混音峰值为 '+d.doorMix+' / 32768。调整后触及数值上限的采样点有 '+d.doorClipped+' 个'+(d.preGain!==undefined?'，调整前有 '+d.preGain+' 个':'')+'。全程 DSP 丢帧 '+d.dropped+'，音乐队列断供 '+d.underruns+'。';
+  for (const name of d.views){
+    const link=document.createElement("a");
+    link.href='local/qa/'+name+'.png';
+    link.target="_blank";
+    link.textContent=({inst:"开场倒计时",answer:"门锁对白", "guide-map":"初次进入密室"})[name]+'截图 ↗';
+    el('views').append(link);
+  }
+  const names=['双屏开场','舱内进水','密室开始','逃出','成功提示'];
+  d.films.forEach((f,i)=>row('movies',[names[i],...f.slice(0,5)]));
+  const modes=['演出','剧情对白','自由调查','道具栏','全部'];
+  d.draw.forEach((v,i)=>row('draw',[modes[i],d.priorDraw?.[i][1]??'—',v[1],d.priorDraw?.[i][2]??'—',v[2]]));
+  el('rest').textContent=d.dialogue+' 次日语配音均播完后才翻页。台词开始至提交配音最长 '+d.voiceDelay+' 毫秒。转身中间画面的帧间隔中位数为 '+d.panGaps[0]+' 毫秒。';
+  el('limits').textContent='非影片绘制耗时中位数 '+d.render[0]+' 毫秒，95% 在 '+d.render[1]+' 毫秒内，最慢 '+d.render[2]+' 毫秒。切换场景或道具时仍可能短暂停顿。全程采样中，左声道触及数值上限 '+d.clipped+' 次。';
+  el('brief').textContent='按约一秒的窗口统计，整轮最低模拟速度为 '+d.minSpeed+'%，出现在游戏第 '+d.lowAt+' 秒附近。'+(d.replayMin!==undefined?'单独重放同一段，前后各五秒范围内的最低值为 '+d.replayMin+'%。':'');
+  document.querySelector('main').hidden=false;
+  motion(d);
+}
+if(window.a01?.motion)show(window.a01);
+const stage=window.stairsResult;
+if(stage?.segments){
+  el('stairs').hidden=el('stairsLink').hidden=false;
+  const parts=['走廊与楼梯','众人相遇','门前与大厅','广播与钟声','最后的对话','全部'];
+  el('stairsSummary').textContent='从脱出后剧情测试入口开始，依次核对了 '+stage.pages+' 条文本和 '+stage.voices+' 句日语配音。95% 的绘制在 '+stage.drawsMs[1]+' 毫秒内完成。';
+  stage.segments.forEach(([peak,slow],i)=>{
+    const prior=stage.before?.segments[i];
+    row('storyDraw',[parts[i],prior?.[0]??'—',peak,prior?.[1]??'—',slow]);
+  });
+  el('stairsAudio').textContent='最低一秒模拟速度 '+stage.minSpeed+'%。DSP 丢帧 '+stage.dropped+' 次，配乐缓冲耗尽 '+stage.underruns+' 次，混音左声道触及数值上限 '+stage.clipped+' 次。';
+  if(location.hash==='#stairs')el('stairs').scrollIntoView();
+}
+</script></html>
