@@ -451,7 +451,7 @@ static int restoreLoaded(int first) {
   panStart = -1;
   if (!historyCount && mode == TALK)
     history[historyCount++] = line;
-  mapOpen = usingPad = saveMenu = noticeFrames = nextOffset = 0;
+  mapOpen = saveMenu = noticeFrames = nextOffset = 0;
   if (mode == EXPLORE)
     explore();
   if (mode == LOOK)

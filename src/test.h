@@ -735,7 +735,8 @@ static u32 testInput(void) {
                   (yy >= 211 && xx >= 123 && xx < 197) ||
                   (yy >= 85 && yy < 155 && (xx < 25 || xx >= 295)))
                 continue;
-              if (pick(xx, yy) == i) {
+              const Hit *probe;
+              if (roomPick(xx, yy, &probe) == i) {
                 x = xx;
                 y = yy;
                 break;

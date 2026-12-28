@@ -91,42 +91,7 @@ static void bagDraw(void) {
     panelText(504, 240, 219, AQUA);
   }
 }
-static int option(int j) {
-  for (int i = 0; i < nopt; i++)
-    if (actions[options[i]].fn == j)
-      return i;
-  return -1;
-}
-static int pick(int x, int y) {
-  int best = -1, rank = 0x7fffffff;
-  for (int i = 0; i < LEN(hits); i++) {
-    Hit h = hits[i];
-    if (h.view != view || (h.layer >= 0 && !shown[h.layer]))
-      continue;
-    int o = option(h.fn);
-    if (o < 0)
-      continue;
-    int in = 0, area = 0;
-    Point last = points[h.start + h.count - 1];
-    for (int j = 0; j < h.count; j++) {
-      Point p = points[h.start + j];
-      if ((p.y > y) != (last.y > y) &&
-          x < p.x + (last.x - p.x) * (y - p.y) / (last.y - p.y))
-        in ^= 1;
-      area += last.x * p.y - last.y * p.x;
-      last = p;
-    }
-    if (area < 0)
-      area = -area;
-    if (h.layer < 0)
-      area += 200000;
-    if (in && area < rank) {
-      rank = area;
-      best = o;
-    }
-  }
-  return best;
-}
+#include "room_input.h"
 #include "world_ui.h"
 #include "menu.h"
 #include "room_controls.h"
@@ -159,7 +124,6 @@ static u32 touch(int x, int y) {
       x < 70 && y >= 211)
     return KEY_ZL;
   if ((mode == LOOK || mode == EXPLORE) && !mapOpen) {
-    usingPad = 0;
     if (y < 28 && x < 75)
       return KEY_L;
     if (y < 28 && x >= 248)
@@ -173,7 +137,6 @@ static u32 touch(int x, int y) {
   if (!saveMenu && (mode == EXPLORE || mode == INVENTORY || mode == RECORDS ||
                     mode == MACHINE))
     return worldTouch(x, y);
-  usingPad = 0;
   if (historyPage) {
     if (y < 30 && x >= 196 && reviewVoice())
       return KEY_Y;
@@ -216,26 +179,8 @@ static u32 touch(int x, int y) {
   }
   if (mode == TITLE)
     return titleTouch(x, y);
-  if (mode == LOOK) {
-    if (back >= 0 && y >= 211 && x >= 123 && x < 197)
-      return KEY_B;
-    int i = -1;
-    if (back < 0 && (x < 25 || x >= 295) && y >= 85 && y < 155) {
-      for (int j = 0; j < nopt; j++) {
-        int id = actions[options[j]].fn;
-        if (x < 25 ? (id == 22 || id == 37 || id == 48)
-                   : (id == 23 || id == 38 || id == 49))
-          i = j;
-      }
-    } else
-      i = pick(x, y);
-    if (i < 0) {
-      dirty = 1;
-      return 0;
-    }
-    cur = i;
-    return KEY_A;
-  }
+  if (mode == LOOK)
+    return roomTouch(x, y);
   if (mode == BAG) {
     if (y < 34)
       return x < 80                           ? KEY_L
@@ -367,10 +312,6 @@ static void render(void) {
   case LOOK:
     if (mapOpen)
       t = roomMaps[mapDir];
-    if (usingPad) {
-      panel(83, 0, 150, 26);
-      panelText(LABEL_BASE + options[cur], 158, 13, GOLD);
-    }
     break;
   case INTERLUDE: {
     t = picture;
@@ -478,8 +419,10 @@ static void render(void) {
     metal(68, 118, 184, 34, UI_HOME, 1, 1);
     break;
   }
-  if ((mode == LOOK || mode == EXPLORE) && !saveMenu && !menuOpen && !settingsOpen)
+  if ((mode == LOOK || mode == EXPLORE) && !saveMenu && !menuOpen && !settingsOpen) {
     drawRoomControls();
+    drawFlash();
+  }
   if ((mode == TALK || mode == CHOOSE) && !menuOpen && !saveMenu &&
       !historyPage && !bagOpen && !mapOpen && !settingsOpen && !homePrompt &&
       film < 0 && panStart < 0)

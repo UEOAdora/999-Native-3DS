@@ -172,6 +172,8 @@ static int actionStart(int key) {
   indexViews();
   return actionHead[(unsigned)key % LEN(actionHead)] - 1;
 }
+static int firstHit[LEN(roomActions)];
+static int extraSlots[LEN(options)], extraCount, extraOpen;
 static int visibleAction(int i) {
   if (roomActions[i].nav)
     return 1;
@@ -187,7 +189,7 @@ static int visibleAction(int i) {
       return 0;
   }
   // Room actions share a view, but may have several disjoint polygons.
-  static int firstHit[LEN(roomActions)], nextHit[LEN(roomHits)], indexed;
+  static int nextHit[LEN(roomHits)], indexed;
   if (!indexed) {
     for (int j = 0; j < LEN(roomHits); j++) {
       int fn = roomHits[j].fn;
@@ -210,6 +212,7 @@ static void explore(void) {
   menuOpen = 0;
   world.inspect = 0;
   mode = EXPLORE;
+  extraCount = extraOpen = 0;
   back = -1;
   nopt = 0;
   shade[0] = shade[1] = fade[0] = fade[1] = 0;
@@ -236,6 +239,9 @@ static void explore(void) {
     }
     if (act.nav == 3)
       back = nopt;
+    // Only expose actions admitted by the current view and layer checks.
+    if (!act.nav && !firstHit[j])
+      extraSlots[extraCount++] = nopt;
     options[nopt++] = j;
   }
   if (cur < 0 || cur >= nopt)

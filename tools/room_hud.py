@@ -196,7 +196,7 @@ def build():
     for step, layer in [(2, empty), (4, held), (37, book)]:
         verify(step, layer)
     data = bytearray()
-    header = []
+    header = ["#pragma once"]
 
     def put(name, pixels):
         assert pixels.any(), name
@@ -222,6 +222,13 @@ def build():
     put("RIGHT", empty[74:122, 240:256])
     put("BACK", held[176:192, 106:154])
     db = json.loads((local / "campaign.json").read_text(encoding="utf8"))
+    # The PC cable layer covers the lab shelf. DS handles the pickup and
+    # conditional dialogue in the shelf script. Keep action numbering stable.
+    for label, obj in (("LAB_SHELF", "機器の棚"), ("LAB_CABLE", "電源ケーブル")):
+        index, = (j for j, row in enumerate(db["actions"])
+                  if db["tokens"][row[0]] == "~B21" and
+                  db["tokens"][row[1]] == "@home_04" and row[5] == obj)
+        header.append(f"#define HUD_{label} {index}")
     names = first + [db["tokens"][i[1]] for i in db["items"]]
     header.append(f"#define HUD_ITEMS {len(data)//2}")
     header.append(f"#define HUD_COUNT {len(names)}")

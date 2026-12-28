@@ -205,23 +205,39 @@ static u32 testWorldInput(void) {
   }
   for (int j = 0; j < nopt; j++)
     if (options[j] == cmd) {
-      // Exercise the actual touch hit tester, falling back to d-pad for thin
-      // targets.
-      int original = cur;
+      // Probe without changing the live flash or selection.
+      const Hit *probe;
       for (int y = 25; y < 211; y += 5)
         for (int x = 4; x < 320; x += 5)
-          if (hitWorld(x, y) == j) {
+          if (roomPick(x, y, &probe) == j) {
             u32 k = touch(x, y);
             if (k == KEY_A && cur == j) {
               at++;
               return k;
             }
           }
-      cur = original;
-      if (cur != j)
-        return KEY_DOWN;
-      at++;
-      return KEY_A;
+      // Arrows have no polygon. Exercise their real controls.
+      int nav = roomActions[cmd].nav;
+      if (nav >= 1 && nav <= 3) {
+        at++;
+        return nav == 1 ? KEY_LEFT : nav == 2 ? KEY_RIGHT : KEY_DOWN;
+      }
+      for (int i = 0; i < extraCount; i++)
+        if (extraSlots[i] == j) {
+          touch(160, 15);
+          u32 k = touch(160, extraTop() + 34 * i + 15);
+          if (k == KEY_A && cur == j) {
+            at++;
+            return k;
+          }
+        }
+      for (int y = 0; y < 240; y++)
+        for (int x = 0; x < 320; x++)
+          if (roomPick(x, y, &probe) == j && touch(x, y) == KEY_A && cur == j) {
+            at++;
+            return KEY_A;
+          }
+      return routeFailure("no touch target", at);
     }
   return routeFailure("unavailable", at);
 }

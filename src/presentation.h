@@ -12,7 +12,7 @@ static void dsString(u16 *fb, int index, int n, int x, int y, int color) {
   }
 }
 // Glyphs are shared by all views. No per-frame measurement or SD reads.
-static void objectTitle(int index) {
+static void objectTitle(int index, int topY) {
   _Static_assert(LEN(objectCaptions) == LEN(roomActions) + 1,
                  "mismatched room captions");
   int x = 160 - objectCaptions[index].width / 2;
@@ -23,7 +23,7 @@ static void objectTitle(int index) {
       int row = objectBits[c][y];
       for (int col = 0; row; col++, row >>= 1)
         if (row & 1)
-          pixel(bot, x + col, 1 + y, WHITE);
+          pixel(bot, x + col, topY + y, WHITE);
     }
     x += objectWidths[c];
   }

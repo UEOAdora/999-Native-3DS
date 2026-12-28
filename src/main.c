@@ -207,7 +207,7 @@ static void resetTitle(void) {
   combining = -1;
   delay = waitTrack = historyPage = menuOpen = noticeFrames = mapOpen =
       saveMenu = 0;
-  nextOffset = bagOpen = pickup = usingPad = dragging = turn = 0;
+  nextOffset = bagOpen = pickup = dragging = turn = 0;
   fade[0] = fade[1] = 0;
   pendingDoorSave = 0;
   lastNode = replayNode = -1;
@@ -219,6 +219,7 @@ static void resetTitle(void) {
 static void button(u32 k) {
   if (!k)
     return;
+  extraOpen = 0;
   dirty = 1;
   if (settingsOpen) {
     optionsInput(k);
@@ -276,18 +277,20 @@ static void button(u32 k) {
     nextGlyph = osGetTime() + textStep();
     return;
   }
-  // KEY_UP/DOWN include the circle pad. Reserve only the physical cross
-  // while investigating, leaving dialogue, list and puzzle controls alone.
   int inRoom = !bagOpen && !mapOpen && (mode == LOOK || mode == EXPLORE);
-  if (inRoom && (k & KEY_DUP)) {
-    usingPad = 0;
+  if (inRoom && (k & KEY_UP)) {
     if (cycleRoomItem())
       cue(S_SE_SYS_CLICK, 80, 0);
     return;
   }
+  if (inRoom && (k & (KEY_LEFT | KEY_RIGHT | KEY_DOWN))) {
+    k = roomDirection(k);
+    if (!k)
+      return;
+  }
   if (!bagOpen && !mapOpen &&
       (mode == TALK || mode == CHOOSE || mode == LOOK || mode == EXPLORE) &&
-      ((k & KEY_ZL) || (inRoom && (k & KEY_DDOWN)) ||
+      ((k & KEY_ZL) ||
        (mode == TALK && (k & KEY_DOWN)) ||
        (mode == CHOOSE && (k & KEY_X)))) {
     menuOpen = 1;
@@ -397,12 +400,6 @@ static void button(u32 k) {
     else if (k & (KEY_B | KEY_L | KEY_Y | KEY_A | KEY_R))
       look();
   } else if (mode == LOOK) {
-    if (dx || dy) {
-      usingPad = 1;
-      cur = (cur + dy + nopt) % nopt;
-      if (dx && nopt > 7)
-        cur = cur >= 7 ? cur - 7 : cur + 7 < nopt ? cur + 7 : nopt - 1;
-    }
     if (k & KEY_Y && var[BOOK_FLAG]) {
       mode = CALC;
       cue(S_SE_SYS_CLICK, 80, 0);
@@ -601,11 +598,26 @@ int main(void) {
     // sequence. A held button must not advance the first line after a film.
     if (film >= 0 || mode == PLAY || mode == CREDITS || panStart >= 0 || turn)
       k = 0;
-    if (k & KEY_TOUCH) {
+    if (flash.shape) {
+      k = tickFlash((u32)osGetTime());
+    } else if (k & KEY_TOUCH) {
       touchPosition xy;
       hidTouchRead(&xy);
+      touchedShape = NULL;
       k = touch(xy.px, xy.py);
+      if (k == KEY_A && touchedShape) {
+        startFlash(xy.px, xy.py, (u32)osGetTime());
+        k = 0;
+      }
     }
+#ifndef TEST_RUN
+    else if ((mode == LOOK || mode == EXPLORE) && !mapOpen && !bagOpen &&
+             !menuOpen && !menuTool && !saveMenu && !settingsOpen && !chart &&
+             !historyPage && !homePrompt) {
+      // A has no target until the player touches an object.
+      k &= ~KEY_A;
+    }
+#endif
     if (dragging) {
       if ((mode != BAG && !(mode == INVENTORY && previewItem)) ||
           !(hidKeysHeld() & KEY_TOUCH))

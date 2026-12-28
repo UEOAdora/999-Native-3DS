@@ -141,7 +141,7 @@ static void tint(int target, int goal, int frames) {
 }
 
 static int mapDir, mapOpen, saveMenu, saveNotice, noticeFrames;
-static int novels[36], novelCount, spoken = -1, usingPad;
+static int novels[36], novelCount, spoken = -1;
 
 static inline int low(int a, int b) { return a < b ? a : b; }
 #define LEN(x) ((int)(sizeof(x) / sizeof *(x)))

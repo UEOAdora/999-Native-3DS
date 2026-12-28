@@ -170,41 +170,6 @@ static void drawChart(void) {
             80, (238 + y) / 2, seenNode ? GOLD : 0x8493);
   menuLabel(confirming ? UI_CANCEL : UI_CLOSE, 240, (238 + y) / 2, WHITE);
 }
-static int hitWorld(int x, int y) {
-  int result = -1, best = 0x7fffffff;
-  int low = 0, high = LEN(roomHits), index = actualView(world.view);
-  while (low < high) {
-    int m = (low + high) / 2;
-    if (roomHits[m].view < index)
-      low = m + 1;
-    else
-      high = m;
-  }
-  for (int j = low; j < LEN(roomHits) && roomHits[j].view == index; j++) {
-    Hit h = roomHits[j];
-    if (h.view != actualView(world.view) ||
-        (h.layer >= 0 && !world.layers[h.layer]))
-      continue;
-    int in = 0, area = 0;
-    Point prev = roomPoints[h.start + h.count - 1];
-    for (int i = 0; i < h.count; i++) {
-      Point p = roomPoints[h.start + i];
-      if ((p.y > y) != (prev.y > y) &&
-          x < p.x + (prev.x - p.x) * (y - p.y) / (prev.y - p.y))
-        in ^= 1;
-      area += prev.x * p.y - prev.y * p.x;
-      prev = p;
-    }
-    area = abs(area) + (h.layer < 0 ? 200000 : 0);
-    if (in && area < best)
-      for (int i = 0; i < nopt; i++)
-        if (options[i] == h.fn) {
-          best = area;
-          result = i;
-        }
-  }
-  return result;
-}
 #include "presentation.h"
 #include "records.h"
 #include "device_ui.h"
@@ -212,24 +177,8 @@ static int touchDigit = -1;
 static u32 worldTouch(int x, int y) {
   if (mode == RECORDS)
     return fileTouch(x, y);
-  if (mode == EXPLORE) {
-    int nav = (y >= 211 && x > 125 && x < 195) ? 3
-              : (y > 88 && y < 155)            ? (x < 25     ? 1
-                                                  : x >= 298 ? 2
-                                                             : 0)
-                                               : 0;
-    if (nav)
-      for (int i = 0; i < nopt; i++)
-        if (roomActions[options[i]].nav == nav) {
-          cur = i;
-          return KEY_A;
-        }
-    int j = hitWorld(x, y);
-    if (j < 0)
-      return 0;
-    cur = j;
-    return KEY_A;
-  }
+  if (mode == EXPLORE)
+    return roomTouch(x, y);
   if (mode == INVENTORY) {
     if (previewItem) {
       if (y >= 204)
@@ -314,11 +263,8 @@ static void worldInput(u32 k) {
       return;
     if (k & KEY_B && back >= 0)
       cur = back;
-    else if (!(k & KEY_A)) {
-      usingPad = 1;
-      cur = (cur + dx + dy + nopt) % nopt;
+    else if (!(k & KEY_A))
       return;
-    }
     worldAction(roomActions[options[cur]].start);
   } else if (mode == INVENTORY) {
     if (previewItem && nopt) {
@@ -435,9 +381,19 @@ static void worldDraw(int *t, int *b) {
       if (roomPlans[i].scene == world.room)
         *t = roomPlans[i].fn;
   if (mode == EXPLORE) {
-    if (usingPad && nopt) {
-      box(bot, 80, 0, 160, 22, INK);
-      objectTitle(options[cur]);
+    if (extraCount && !menuOpen && !saveMenu && !settingsOpen) {
+      panel(122, 2, 76, 27);
+      if (extraOpen)
+        menuLabel(UI_CLOSE, 160, 15, AQUA);
+      else
+        caption(bot, detailHelp, 160, 6, AQUA);
+      if (extraOpen)
+        for (int i = 0; i < extraCount; i++) {
+          int y = extraTop() + i * 34;
+          box(bot, 68, y, 184, 31, INK);
+          outline(bot, 68, y, 184, 31, SEA);
+          objectTitle(options[extraSlots[i]], y + 5);
+        }
     }
     return;
   }

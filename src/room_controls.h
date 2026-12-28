@@ -8,8 +8,6 @@ static void drawRoomControls(void) {
           slot = i;
       }
     files = var[BOOK_FLAG];
-    down = back >= 0;
-    left = right = !down;
   } else {
     for (int i = 0; i < LEN(roomItems); i++)
       if (roomItems[i].id == world.room && world.bag[i] == 1) {
@@ -18,13 +16,10 @@ static void drawRoomControls(void) {
           slot = LEN(items) + i;
       }
     files = fileCount() > 0;
-    for (int j = 0; j < nopt; j++) {
-      int nav = roomActions[options[j]].nav;
-      left |= nav == 1;
-      right |= nav == 2;
-      down |= nav == 3;
-    }
   }
+  left = roomArrow(1) >= 0;
+  right = roomArrow(2) >= 0;
+  down = roomArrow(3) >= 0;
   if (any)
     roomSprite(H_ITEM, 5, 5, HUD_ITEM);
   else
