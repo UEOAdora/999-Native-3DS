@@ -162,6 +162,27 @@ static u32 replayInput(void) {
 }
 #endif
 static u32 testInput(void) {
+#ifdef FACE_RUN
+  if (mode == TALK && stage == STAIRS) {
+    static int last = -1, until, finished;
+    int n = line - STAIRS_LINE;
+    if (n != last) {
+      last = n;
+      until = frameNo;
+      if (n == 43 || n == 49 || n == 56 || n == 61 || n == 66 || n == 74 ||
+          n == 91 || n == 102 || n == 119 || n == 154) {
+        timing('Q', n, cast[0].pose, cast[1].pose, frameNo);
+        until += 100;
+      }
+    }
+    if (n >= 165) {
+      if (!finished++)
+        note("faces-complete");
+      return 0;
+    }
+    return frameNo >= until ? KEY_A : 0;
+  }
+#endif
 #ifdef CAMPAIGN_RUN
   return 0;
 #endif

@@ -525,13 +525,15 @@ region = slice(opening_pos, opening_pos + opening_size)
 data[region] = countdown.align(data[region])
 emit(f"#define CLOCK_START {countdown.START}")
 emit(f"#define CLOCK_STEP {countdown.STEP}")
-# Only the upper clock changes. Keep the original ship and transition to zero.
-clock = []
+# Keep the first nine digits at their legacy offsets. The HD ship needs
+# a separate zero, while the DS movie already contains its own fade to zero.
 opening = re.findall(
     b"\xff\xd8.*?\xff\xd9", (out / "reference/opening.mjpg").read_bytes(), re.S
 )
 assert len(opening) == 425
-for i in range(9):
+
+
+def clock_sprite(i):
     im = (
         Image.open(
             io.BytesIO(
@@ -543,8 +545,10 @@ for i in range(9):
     )
     r, g, b = np.asarray(im, dtype=np.uint16).transpose(2, 0, 1)
     pixels = ((r >> 3) << 11) | ((g >> 3) << 6) | ((b >> 3) << 1) | 1
-    clock.append((64, 64, blob(pixels.astype("<u2").tobytes())))
-array("Sprite", "clockDigits", clock)
+    return (64, 64, blob(pixels.astype("<u2").tobytes()))
+
+
+array("Sprite", "clockDigits", [clock_sprite(i) for i in range(9)])
 ticks, repeats = countdown.schedule(opening)
 emit("static const unsigned short openingTicks[]={" + ",".join(map(str, ticks)) + "};")
 emit(
@@ -578,6 +582,9 @@ prior_cast = compile_stairs(
 from world import compile_world
 
 compile_world(globals(), prior_cast)
+# Append after all save-addressable blobs, including the later chapters.
+extend("clockDigits", [clock_sprite(9)])
+emit("#define CLOCK_HAS_ZERO 1")
 emit(f"#define MAX_SPEECH {max(n for pos, n in voices)}")
 extend("glyphs", glyph[legacy_glyphs:])
 assert len(glyph) < 4096

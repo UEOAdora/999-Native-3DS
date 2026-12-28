@@ -7,6 +7,7 @@ param(
  [switch]$StoryCinemaRun,
  [switch]$FullRun,
  [switch]$StairsRun,
+ [switch]$FaceRun,
  [switch]$HallRun,
  [switch]$WorldRun,
  [switch]$ReplayRun,
@@ -50,7 +51,7 @@ try {
     $import=$true
   }
  }
- if($import){
+ if($import -or !(Select-String -Quiet -SimpleMatch "#define CLOCK_HAS_ZERO 1" -Path local/game.h)){
   if(!(Test-Path local/reference/map2.png)){
    & $Python tools/reference.py
    if($LASTEXITCODE){throw 'DS reference capture failed'}
@@ -103,6 +104,7 @@ try {
  if($LASTEXITCODE){throw 'NDS investigation HUD import failed'}
  & $Python tools/menu_assets.py
  if($LASTEXITCODE){throw 'Menu font build failed'}
+ if($FaceRun){$StairsRun=$true}
  if($StairsRun -and $HallRun){throw "Select one start point"}
  if($MatrixRun){$CampaignRun=$true}
  if($ReplayRun -or $CampaignRun){$WorldRun=$true}
@@ -122,6 +124,7 @@ try {
  }
  if($JourneyRun){$flags+="-DJOURNEY_RUN"}
  if($CaptureRun){$flags+="-DCAPTURE_RUN"}
+ if($FaceRun){$flags+="-DFACE_RUN"}
  if($StoryCinemaRun){$flags+="-DSTORY_CINEMA_RUN"}
  if($CinemaRun){$flags+='-DCINEMA_RUN'}
  if($CampaignRun){$flags+="-DCAMPAIGN_RUN"}
@@ -150,6 +153,7 @@ if($LASTEXITCODE){throw 'link'}
  if($LASTEXITCODE){throw 'Package failed'}
  $name=if($JourneyRun){"999-Journey.3dsx"}elseif($CampaignRun){'999-Campaign.3dsx'}elseif($StoryCinemaRun){'999-StoryCinema.3dsx'}elseif($ReplayRun){'999-Replay.3dsx'}elseif($WorldRun){if($Alternate){'999-World5.3dsx'}else{'999-World4.3dsx'}}elseif($CinemaRun){'999-Cinema.3dsx'}elseif($HallRun -and $FullRun){'999-Hall-FullRun.3dsx'}elseif($HallRun){'999-Hall-Test.3dsx'}elseif($StairsRun){'999-Stairs-FullRun.3dsx'}elseif($FullRun){'999-A01-FullRun.3dsx'}elseif($TestRun){'999-A01-Automated.3dsx'}else{'999-A01.3dsx'}
  if($CaptureRun){$name="999-Capture.3dsx"}
+ if($FaceRun){$name="999-Faces.3dsx"}
  if($MatrixRun){$name="999-Matrix.3dsx"}
  if($Image){
   if(!$TestRun){$name="999-Standalone.3dsx"}

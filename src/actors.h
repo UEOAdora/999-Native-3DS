@@ -1,5 +1,7 @@
-// Cache one native-resolution PC atlas per visible actor. Blinking and
-// speaking change the selected source rectangles, never the texture data.
+// Cache the PC atlas and composite expressions before scaling. Filtering
+// three independent rectangles samples neighbouring cells along their edges.
+#include "face_parts.h"
+static FaceState faceState[2];
 static C3D_Tex actorTexture[2];
 static int resident[2], mouths[2], eyes[2];
 static void animateFaces(void) {
@@ -40,7 +42,8 @@ static void drawActor(int j) {
   C3D_Tex *tex = actorTexture + j;
   int gray = stage == WORLD && direction.mono[0];
   int cacheId = gray ? -a.pose : a.pose;
-  if (resident[j] != cacheId) {
+  int fresh = resident[j] != cacheId;
+  if (fresh) {
     if (!tex->data) {
       if (!C3D_TexInit(tex, 1024, 1024, GPU_RGBA5551)) {
         svcOutputDebugString("actor-alloc-fail", 16);
@@ -64,8 +67,19 @@ static void drawActor(int j) {
     }
     tex->width = p.width;
     tex->size = p.width * 1024 * 2;
-    GSPGPU_FlushDataCache(tex->data, p.bytes);
+    faceState[j] = (FaceState){0};
     resident[j] = cacheId;
+  }
+  const Part *base = parts + p.first;
+  FaceRange range = composeFace(tex->data, p.width, base, faceState + j,
+                                1 + mouths[j], 4 + eyes[j]);
+  if (fresh)
+    GSPGPU_FlushDataCache(tex->data, p.bytes);
+  else if (range.end > range.start) {
+    // Morton order is contiguous across a band of complete 8-pixel tiles.
+    int first = (range.start & ~7) * p.width;
+    int end = ((range.end + 7) & ~7) * p.width;
+    GSPGPU_FlushDataCache((u16 *)tex->data + first, (end - first) * sizeof(u16));
   }
   // Claim the cache on the same tick as Chara.In, even at zero alpha.
   // A paired entrance can span more than a dozen VM operations.
@@ -104,26 +118,21 @@ static void drawActor(int j) {
     x = clipX + 64 - (anchor.x + anchor.w * .5f) * scale;
     y = clipY + (stage >= A11B ? 42 : 45) - (anchor.y + anchor.h * .5f) * scale;
   }
-  int selected[] = {0, 1 + mouths[j], 4 + eyes[j]};
-  for (int i = 0; i < 3; i++) {
-    Part b = parts[p.first + selected[i]];
-    if (!b.w)
-      continue;
-    int sx = 0, sy = 0, w = b.w, h = b.h;
-    float left = x + b.x * scale, topY = y + b.y * scale;
-    if (left < clipX)
-      sx = (clipX - left) / scale;
-    if (topY < clipY)
-      sy = (clipY - topY) / scale;
-    if (left + w * scale > clipR)
-      w = (clipR - left) / scale;
-    if (topY + h * scale > clipB)
-      h = (clipB - topY) / scale;
-    if (w <= sx || h <= sy)
-      continue;
-    drawTint(tex, b.u + sx, b.v + sy, w - sx, h - sy, left + sx * scale,
-             topY + sy * scale, (w - sx) * scale, (h - sy) * scale, &opacity);
-  }
+  Part b = *base;
+  int sx = 0, sy = 0, w = b.w, h = b.h;
+  float left = x + b.x * scale, topY = y + b.y * scale;
+  if (left < clipX)
+    sx = (clipX - left) / scale;
+  if (topY < clipY)
+    sy = (clipY - topY) / scale;
+  if (left + w * scale > clipR)
+    w = (clipR - left) / scale;
+  if (topY + h * scale > clipB)
+    h = (clipB - topY) / scale;
+  if (w <= sx || h <= sy)
+    return;
+  drawTint(tex, b.u + sx, b.v + sy, w - sx, h - sy, left + sx * scale,
+           topY + sy * scale, (w - sx) * scale, (h - sy) * scale, &opacity);
 }
 enum { SCENE_BYTES = 1024 * 544 / 2 };
 // Split the current native-size viewport at tile seams. All tiles for a

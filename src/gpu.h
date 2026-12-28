@@ -5,6 +5,7 @@ static int previousId = -1;
 static C3D_Tex backgrounds[2], uiTex[2], atlas;
 #define CLOCK_FIRST (LEN(sprites) + LEN(systemSprites))
 #define NUM_SPRITES (CLOCK_FIRST + LEN(clockDigits))
+_Static_assert(LEN(clockDigits) == 10, "Opening countdown needs all digits 9 to 0");
 static Sprite getSprite(int i) {
   if (i >= CLOCK_FIRST)
     return clockDigits[i - CLOCK_FIRST];
@@ -12,11 +13,7 @@ static Sprite getSprite(int i) {
 }
 static int textureId[2] = {-1, -1}, iconX[NUM_SPRITES], iconY[NUM_SPRITES];
 #define SHADE 2
-// PICA200 8x8 Morton-order tiles, top row first in texture storage.
-static inline unsigned morton(unsigned x, unsigned y, unsigned w) {
-  return (y & ~7u) * w + (x & ~7u) * 8 + (x & 1) + 2 * (y & 1) + 2 * (x & 2) +
-         4 * (y & 2) + 4 * (x & 4) + 8 * (y & 4);
-}
+#include "morton.h"
 // Draw into the mapped PICA texture after the previous GPU frame has finished.
 // No linear-to-Morton conversion of both full screens for each revealed glyph.
 static inline u16 packedUI(int c) {
@@ -420,8 +417,8 @@ static void present(int t, int b) {
             int digit = (clockFrame() - CLOCK_START) / CLOCK_STEP;
             if (digit < 0)
               digit = 0;
-            if (digit > 9)
-              digit = 9;
+            if (digit >= LEN(clockDigits))
+              digit = LEN(clockDigits) - 1;
             icon(CLOCK_FIRST + digit, 160, 80, 80, 80);
             if (filmFrame < 456)
               C2D_DrawRectSolid(
@@ -437,7 +434,7 @@ static void present(int t, int b) {
           draw(tex, 0, 192 * i, 256, 192, (w - 320) / 2, 0, 320, 240);
           int clockIndex = clockFrame();
           if (!i && clockIndex >= CLOCK_START &&
-              clockIndex < CLOCK_START + LEN(clockDigits) * CLOCK_STEP)
+              clockIndex < CLOCK_START + (LEN(clockDigits) - 1) * CLOCK_STEP)
             icon(CLOCK_FIRST + (clockIndex - CLOCK_START) / CLOCK_STEP, 160, 80,
                  80, 80);
         } else if (i == lowerMovie)
