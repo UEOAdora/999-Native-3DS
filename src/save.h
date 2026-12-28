@@ -118,18 +118,28 @@ static u32 stageTag(int chapter) {
   case 2:
     return SAVE_VERSION;
   case STAIRS:
-    return STAIRS_TAG;
+    return STAIRS_SAVE_VERSION;
   case HALL:
-    return HALL_TAG;
+    return HALL_SAVE_VERSION;
   case A11B:
-    return A11B_TAG;
+    return A11B_SAVE_VERSION;
   case B11B:
-    return B11B_TAG;
+    return B11B_SAVE_VERSION;
   case WORLD:
     return W_VERSION;
   default:
     return 0;
   }
+}
+static int compatibleSaveVersion(int chapter, u32 version) {
+  u32 current = stageTag(chapter);
+  if (!current)
+    return 0;
+  // Both A01 builds have identical VM references. Their old CRCs included
+  // three different UI bitmaps. Never apply this alias to a new layout.
+  return version == current ||
+         ((unsigned)chapter <= 2 && current == 1808753840u &&
+          version == 3181410559u);
 }
 static void transfer(Save *s, int loading) {
   int *cursor = s->state;
@@ -214,7 +224,7 @@ static int readSlot(int i) {
   if (!ok || !candidate.version || candidate.checksum != checkSave(&candidate))
     return 0;
   int chapter = candidate.state[2], next = candidate.state[1];
-  if (candidate.version != stageTag(chapter) ||
+  if (!compatibleSaveVersion(chapter, candidate.version) ||
       (chapter >= STAIRS && !stairsReady) || (chapter >= HALL && !hallReady) ||
       (chapter >= A11B && !doorsReady))
     return 0;

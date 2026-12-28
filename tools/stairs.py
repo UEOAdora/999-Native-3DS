@@ -12,6 +12,7 @@ from cinema import pc as movie_frames
 from data import rom, script, story
 from extra import normalize_line, styled
 from media import track_pcm
+from save_layout import save_version
 from PIL import Image, ImageDraw
 
 
@@ -546,6 +547,10 @@ def compile_episode(
         tag = zlib.crc32(repr(choices).encode(), tag)
     emit(f"#define {prefix}_SIZE {len(pack)}u")
     emit(f"#define {prefix}_TAG {tag}u")
+    version = save_version(
+        prefix, ops + ir, tokens, lines, choices, list(portraits_by_id), sorted(pics.items())
+    )
+    emit(f"#define {prefix}_SAVE_VERSION {version}u")
     struct.pack_into("<4I", pack, 0, 0x3154534E, tag, len(pack), crc)
     if bank:
         print(

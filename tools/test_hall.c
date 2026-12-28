@@ -88,7 +88,7 @@ int main(void) {
   assert(A11B_LINE - HALL_LINE == 843 && LEN(questions) == 4 + WORLD_QUESTIONS);
   assert(LEN(styled) == LEN(lines) &&
          LEN(speakers) == LEN(lines) - STAIRS_LINE);
-  assert(STAIRS_TAG == 2017229523u && SAVE_VERSION == 1808753840u);
+  assert(STAIRS_SAVE_VERSION == 2017229523u && SAVE_VERSION == 1808753840u);
   for (int q = 0; q < 4; q++)
     for (int i = 0; i < questions[q].count; i++)
       assert(styled[questions[q].first + i].length <= 17);
@@ -98,7 +98,7 @@ int main(void) {
   hallReady = 1;
   startDoor(A11B);
   assert(mode == MISSING);
-  assert(HALL_TAG == 1832548813u && B11B_LINE - A11B_LINE == 185 &&
+  assert(HALL_SAVE_VERSION == 1832548813u && B11B_LINE - A11B_LINE == 185 &&
          WORLD_LINE - B11B_LINE == 147);
   doorsReady = 1;
   for (int i = 0; i < 72; i++)

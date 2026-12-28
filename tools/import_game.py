@@ -494,14 +494,12 @@ for name in [
     "_checkCloset",
 ]:
     emit("#define V" + name + " " + str(tokens.index("$" + name)))
-import zlib
+from save_layout import save_version
 
-flush()
-emit(
-    "#define SAVE_VERSION "
-    + str(zlib.crc32(staging.read_bytes(), zlib.crc32(data)))
-    + "u"
+version = save_version(
+    "A01", ops, tokens, lines, functions, actions, [img(t) for t in tokens]
 )
+emit(f"#define SAVE_VERSION {version}u")
 from extra import build, documents
 
 build(resource, emit, array, blob, glyphmap, font)

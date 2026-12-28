@@ -4,7 +4,7 @@ import io
 import json
 import re
 import struct
-import zlib
+from save_layout import save_version
 
 import numpy as np
 from data import res, rom, root, script, story
@@ -607,27 +607,11 @@ def compile_world(ctx, existing):
     array("FilePage", "records", docs)
     define("RECORD_HELP", label("左右翻页   B 返回   Y 计算器"))
     define("W_VARIABLES", len(variables))
-    define(
-        "W_VERSION",
-        str(
-            zlib.crc32(
-                repr(
-                    (
-                        ir,
-                        chapters,
-                        variables,
-                        actions,
-                        views,
-                        items,
-                        questions,
-                        world["tag"],
-                        audio["tag"],
-                    )
-                ).encode()
-            )
-        )
-        + "u",
+    version = save_version(
+        "WORLD", ops + ir, tokens, lines, chapters, variables, actions, views,
+        items, questions, list(existing), [row[:2] for row in cast], picture
     )
+    define("W_VERSION", f"{version}u")
     debug = {
         "actions": actions,
         "items": items,
