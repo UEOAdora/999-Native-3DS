@@ -213,12 +213,8 @@ static u32 worldTouch(int x, int y) {
   if (mode == RECORDS)
     return fileTouch(x, y);
   if (mode == EXPLORE) {
-    if (y < 24)
-      return x < 80 ? KEY_L : x >= 240 ? KEY_R : KEY_X;
-    if (y >= 219)
-      return x < 82 ? KEY_START : x > 230 ? KEY_SELECT : KEY_B;
-    int nav = (y >= 198 && x > 125 && x < 195) ? 3
-              : (y > 88 && y < 153)            ? (x <= 22    ? 1
+    int nav = (y >= 211 && x > 125 && x < 195) ? 3
+              : (y > 88 && y < 155)            ? (x < 25     ? 1
                                                   : x >= 298 ? 2
                                                              : 0)
                                                : 0;
@@ -319,6 +315,7 @@ static void worldInput(u32 k) {
     if (k & KEY_B && back >= 0)
       cur = back;
     else if (!(k & KEY_A)) {
+      usingPad = 1;
       cur = (cur + dx + dy + nopt) % nopt;
       return;
     }
@@ -438,19 +435,10 @@ static void worldDraw(int *t, int *b) {
       if (roomPlans[i].scene == world.room)
         *t = roomPlans[i].fn;
   if (mode == EXPLORE) {
-    box(bot, 0, 0, 320, 23, INK);
-    worldText(bot, W_UI_9, 8, 1, AQUA);
-    int i = itemSlot(world.hand);
-    if (i >= 0)
-      itemName(bot, i, 160, 6, GOLD, 1);
-    else
-      centerText(bot, nodes[world.node].title, 160, 1, GOLD);
-    caption(bot, filesKey, 276, 1, AQUA);
-    box(bot, 0, 219, 320, 21, INK);
-    if (nopt)
+    if (usingPad && nopt) {
+      box(bot, 80, 0, 160, 22, INK);
       objectTitle(options[cur]);
-    worldText(bot, W_UI_0, 254, 219, AQUA);
-    caption(top, exploreHelp, 200, 217, WHITE);
+    }
     return;
   }
   if (mode == ENDING) {

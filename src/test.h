@@ -631,12 +631,17 @@ static u32 testInput(void) {
   }
   if (mode == LOOK && var[BOOK_FLAG] && readbook == 1) {
     readbook++;
-    return touch(88, 218);
+    return KEY_Y;
   }
   if (mode == LOOK && var[BOOK_FLAG] && !readbook++) {
     return touch(289, 12);
   }
   if (mode == LOOK) {
+    static int capturedHand;
+    if (!capturedHand && hand == FRAME && held[FRAME] && !mapOpen) {
+      capturedHand = 1;
+      dumpFrame("sdmc:/held-frame.raw");
+    }
     static int mapTest;
     if (indexStep == 0 && mapTest == 0) {
       mapTest++;
@@ -698,7 +703,7 @@ static u32 testInput(void) {
             for (int xx = 3; xx < 320; xx += 3) {
               if (yy >= 211 && (xx < 123 || xx >= 261))
                 continue;
-              if ((yy < 26 && (xx < 69 || xx >= 267)) ||
+              if ((yy < 28 && (xx < 75 || xx >= 248)) ||
                   (yy >= 211 && xx >= 123 && xx < 197) ||
                   (yy >= 85 && yy < 155 && (xx < 25 || xx >= 295)))
                 continue;

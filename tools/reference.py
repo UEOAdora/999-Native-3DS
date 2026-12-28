@@ -10,7 +10,8 @@ from data import base, root
 from PIL import Image
 
 motion = "--motion" in sys.argv
-door = 4 if "--door4" in sys.argv else 5 if "--door5" in sys.argv else 0
+hud = "--hud" in sys.argv
+door = 4 if "--door4" in sys.argv or hud else 5 if "--door5" in sys.argv else 0
 stairs = bool(door) or "--stairs" in sys.argv
 full_route = stairs or "--full" in sys.argv
 
@@ -113,6 +114,8 @@ class Info(c.Structure):
 cache = Path("stairsDS" if stairs else "fullDS" if full_route else "reference")
 if door:
     cache = root / "local" / f"door{door}DS"
+if hud:
+    cache = root / "local" / "roomHUD"
 cache.mkdir(exist_ok=True)
 dest = Path(tempfile.mkdtemp(dir=cache))
 rom = dest / "base.nds"

@@ -110,7 +110,9 @@ static void campaignVisit(void) {
     int startView = world.view;
     if (world.room == EP_A11) {
       int cursor = cur, heldNow = world.hand;
-      button(touch(25, 228));
+      assert(touch(290, 224) == KEY_X && touch(28, 12) == KEY_L &&
+             touch(292, 12) == KEY_R);
+      button(KEY_ZL);
       assert(menuOpen && systemAvailable(M_FILE));
       displayQA("sdmc:/room-menu.raw");
       button(touch(282, 221));

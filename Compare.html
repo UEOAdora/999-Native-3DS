@@ -28,6 +28,7 @@ const scenes=[
 ["洗手台近景","dsZoom","zoom","上屏仍能看到房间全景，下屏进入洗手台近景。3DS 采用 PC 场景重新取景，按 B 或点下方箭头返回。"],
 ["取得相框","dsPickup","pickup","拾取触发道具界面。3DS 使用 PC 的模型和贴图，支持在下屏拖动旋转。初始角度、光照和按钮样式与 NDS 不同。"],
 ["调查相框","dsInspect","inspect","按 R 调查，说明在上屏，模型留在下屏。关闭道具栏后继续刚才的拾取事件。"],
+["手持相框","../roomHUD/s4","held-frame","关闭道具栏后，手持相框显示在左下角。调查时按 ZL 打开菜单，右下角的 X 图标用于房间地图。"],
 ["房间地图","map1","map","按 X 在上屏查看，三个方向使用从 NDS 参考画面提取的静态地图。下屏保留房间。原型没有连续移动或动态追踪。"],
 ["逃出船舱","../stairsDS/page58695","hallway","第一间密室结束后，NDS 与 3DS 都从天花板向下移到积水处。3DS 使用 PC 的 960×1088 长图，旁白和菜单留在下屏。"],
 ["楼梯相遇","../stairsDS/page63494","together","人物身份沿用 NDS 剧情进度。上屏组合两名角色的 PC 立绘、眼睛和嘴型，下屏保留场景与旁白。人物站位和换行随宽屏调整。"],
@@ -43,7 +44,8 @@ const scenes=[
 ];
 const nav=document.querySelector("nav");let current=0;
 function show(n){current=(n+scenes.length)%scenes.length;const [title,left,right,text]=scenes[current];document.querySelector("#ds").src="local/reference/"+left+".png";document.querySelector("#native").src="local/"+right+".png";document.querySelector("#desc").textContent=text;Array.from(nav.children).forEach((el,i)=>el.setAttribute("aria-pressed",i===current));}
-scenes.forEach(([label],i)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>show(i);nav.appendChild(b)});show(0);
+scenes.forEach(([label],i)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>show(i);nav.appendChild(b)});
+show(Math.max(0,scenes.findIndex(scene=>scene[2]===location.hash.slice(1))));
 const dlg=document.querySelector('dialog');
 document.getElementById('close').onclick=()=>dlg.close();
 function zoom(source){dlg.querySelector('img').src=source;dlg.showModal()}

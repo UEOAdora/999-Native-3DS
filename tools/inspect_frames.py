@@ -29,6 +29,7 @@ for name in [
     "menu",
     "history",
     "zoom",
+    "held-frame",
     "tutorial",
     "pickup",
     "rotated",
@@ -70,6 +71,12 @@ for name in [
     ).save("local/" + name + ".png")
 # Check the actual framebuffer, including the absence of changes on the other screen.
 assert np.array_equal(frames["room"][:240], frames["zoom"][:240])
+# The held object replaces the empty lower-left corner, not the top centre.
+empty, held = (frames[name][240:, 40:-40] for name in ("zoom", "held-frame"))
+assert np.count_nonzero(empty[205:235, 5:35] != held[205:235, 5:35]) > 400
+assert np.count_nonzero(empty[:28, :75] != held[:28, :75]) > 100
+assert np.array_equal(empty[:28, 76:244], held[:28, 76:244])
+assert np.array_equal(empty[211:, 261:], held[211:, 261:])
 assert np.count_nonzero(frames["room"][240:] != frames["zoom"][240:]) > 20000
 assert np.array_equal(frames["pickup"][:240], frames["rotated"][:240])
 assert (

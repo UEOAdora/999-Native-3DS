@@ -128,6 +128,7 @@ static int pick(int x, int y) {
 }
 #include "world_ui.h"
 #include "menu.h"
+#include "room_controls.h"
 static u32 touch(int x, int y) {
   if (mode == INTERLUDE) {
     if (noticeKind == F_System_MoveIcon)
@@ -145,9 +146,21 @@ static u32 touch(int x, int y) {
   if (menuOpen)
     return systemTouch(x, y);
   if (!saveMenu && !mapOpen && !bagOpen && !historyPage &&
-      (mode == TALK || mode == CHOOSE || mode == LOOK || mode == EXPLORE) &&
+      (mode == TALK || mode == CHOOSE) &&
       x < 65 && y >= 211)
     return KEY_ZL;
+  if ((mode == LOOK || mode == EXPLORE) && !mapOpen) {
+    usingPad = 0;
+    if (y < 28 && x < 75)
+      return KEY_L;
+    if (y < 28 && x >= 248)
+      return KEY_R;
+    if (y >= 211 && x >= 261)
+      return KEY_X;
+    if (y >= 204 && x < 36 &&
+        (mode == LOOK ? held[hand] : worldItem(world.hand) == 1))
+      return 0;
+  }
   if (!saveMenu && (mode == EXPLORE || mode == INVENTORY || mode == RECORDS ||
                     mode == MACHINE))
     return worldTouch(x, y);
@@ -165,12 +178,6 @@ static u32 touch(int x, int y) {
     return KEY_X;
   if (mode == TALK && stage != 1 && !bagOpen && y < 24)
     return KEY_UP;
-  if (mode == LOOK && y >= 211) {
-    if (x >= 261)
-      return KEY_X;
-    if (var[BOOK_FLAG] && x < 123)
-      return KEY_Y;
-  }
   if (mode == CLEAR && stage >= A11B) {
     if (x < 33 || x >= 287)
       return 0;
@@ -203,10 +210,6 @@ static u32 touch(int x, int y) {
   if (mode == TITLE)
     return titleTouch(x, y);
   if (mode == LOOK) {
-    if (y < 26 && x < 69)
-      return KEY_L;
-    if (y < 26 && x >= 267)
-      return KEY_R;
     if (back >= 0 && y >= 211 && x >= 123 && x < 197)
       return KEY_B;
     int i = -1;
@@ -355,18 +358,8 @@ static void render(void) {
     label(LABEL_EXECUTE + 2, 84, 205, WHITE);
     break;
   case LOOK:
-    if (var[BOOK_FLAG]) {
-      panel(65, 211, 58, 29);
-      label(510, 70, 213, AQUA);
-    }
     if (mapOpen)
       t = roomMaps[mapDir];
-    panel(261, 211, 59, 29);
-    label(64, 276, 213, AQUA);
-    if (held[hand] && !usingPad) {
-      panel(99, 0, 122, 26);
-      label(14 + itemIndex(hand), 106, 1, WHITE);
-    }
     if (usingPad) {
       panel(83, 0, 150, 26);
       label(LABEL_BASE + options[cur], 94, 1, GOLD);
@@ -492,6 +485,8 @@ static void render(void) {
     metal(68, 118, 184, 34, UI_HOME, 1, 1);
     break;
   }
+  if ((mode == LOOK || mode == EXPLORE) && !saveMenu && !menuOpen && !settingsOpen)
+    drawRoomControls();
   if (bagOpen)
     bagDraw();
   if (historyPage)

@@ -90,6 +90,15 @@ try {
   & $Python tools/reference.py --title
   if($LASTEXITCODE){throw 'NDS title import failed'}
  }
+ $missingHud = @(2,4,37) | Where-Object {
+  !(Test-Path "local/roomHUD/hud$_.bin") -or !(Test-Path "local/roomHUD/s$_.png")
+ }
+ if($missingHud){
+  & $Python tools/reference.py --hud
+  if($LASTEXITCODE){throw 'NDS investigation HUD capture failed'}
+ }
+ & $Python tools/room_hud.py
+ if($LASTEXITCODE){throw 'NDS investigation HUD import failed'}
  & $Python tools/menu_assets.py
  if($LASTEXITCODE){throw 'Menu font build failed'}
  if($StairsRun -and $HallRun){throw "Select one start point"}

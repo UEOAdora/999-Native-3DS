@@ -8,6 +8,7 @@ the full route instead of restoring the isolated entrance state.
 """
 
 import ctypes as c
+import struct
 import sys
 import time
 from pathlib import Path
@@ -126,7 +127,24 @@ def replay(ds):
         run(60, 8)
         run(14640, auto=True)
         for index, sequence in enumerate(route):
-            ds.shot().save(directory / f"s{index}.png")
+            if ds.hud and index in (2, 4, 37):
+                # Capture sub-screen sprites before opening the inventory again.
+                ds.d.retro_serialize_size.restype = c.c_size_t
+                length = ds.d.retro_serialize_size()
+                state_buf = c.create_string_buffer(length)
+                assert ds.d.retro_serialize(state_buf, c.c_size_t(length))
+                raw = state_buf.raw
+                lcd = raw.index(b"LCDM" + struct.pack("<II", 1, 0xA4000)) + 12
+                obj = raw.index(b"OAMS" + struct.pack("<II", 1, 0x800)) + 12 + 1024
+                (directory / f"hud{index}.bin").write_bytes(
+                    raw[obj:obj + 1024] + raw[lcd + 0x60000:lcd + 0x64000]
+                    + raw[lcd + 0xA0000:lcd + 0xA0200]
+                )
+                ds.shot().save(directory / f"s{index}.png")
+                if index == 37:
+                    return
+            if not ds.hud:
+                ds.shot().save(directory / f"s{index}.png")
             for step in sequence.split():
                 a = [int(x) for x in step.split(",")]
                 key = tuple(a[:2]) if len(a) > 2 else a[0] if len(a) > 1 else None

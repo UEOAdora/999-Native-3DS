@@ -482,25 +482,6 @@ static void present(int t, int b) {
     }
     if (i && mode == TALK && stage != 1)
       C2D_DrawRectSolid(0, 0, 0, w, 240, C2D_Color32(0, 0, 0, 65));
-    if (i && mode == EXPLORE && !saveMenu) {
-      for (int j = 0; j < nopt; j++) {
-        int nav = roomActions[options[j]].nav;
-        if (nav == 1 || nav == 2)
-          icon(nav - 1, nav == 1 ? 0 : 299, 92, 21, 56);
-        if (nav == 3)
-          icon(2, 134, 207, 52, 20);
-      }
-    }
-    if (i && mode == LOOK && !saveMenu) {
-      icon(3, 0, 0, 64, 21);
-      icon(4, 271, 0, 49, 21);
-      if (back >= 0)
-        icon(2, 134, 218, 52, 20);
-      else {
-        icon(0, 0, 92, 21, 56);
-        icon(1, 299, 92, 21, 56);
-      }
-    }
     if (!i && mode == CARD) {
       for (int j = 0; j < numInserted; j++)
         icon(20 + inserted[j], 112 + j * 62, 82, 52, 67);
@@ -525,7 +506,7 @@ static void present(int t, int b) {
     }
     draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
     if (i &&
-        (mode == TALK || mode == CHOOSE || mode == LOOK || mode == EXPLORE) &&
+        (mode == TALK || mode == CHOOSE) &&
         !menuOpen && !saveMenu && !historyPage && !bagOpen && !mapOpen &&
         !settingsOpen && !homePrompt)
       icon(LEN(sprites) + 4, 0, 219, 65, 20);

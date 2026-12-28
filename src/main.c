@@ -119,12 +119,6 @@ static void label(int id, int x, int y, int color) {
       if (p[j * 40 + i / 8] & (1u << (i % 8)))
         pixel(bot, i + x, y + j, color);
 }
-static int itemIndex(int k) {
-  for (int i = 0; i < 9; i++)
-    if (items[i] == k)
-      return i;
-  return -1;
-}
 #include "save.h"
 static void checkpoint(void) {
   if (restoring)

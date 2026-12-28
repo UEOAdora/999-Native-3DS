@@ -23,7 +23,7 @@ static void objectTitle(int index) {
       int row = objectBits[c][y];
       for (int col = 0; row; col++, row >>= 1)
         if (row & 1)
-          pixel(bot, x + col, 219 + y, WHITE);
+          pixel(bot, x + col, 1 + y, WHITE);
     }
     x += objectWidths[c];
   }
