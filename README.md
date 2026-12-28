@@ -21,7 +21,7 @@
 
 1. 把本仓库和 [999-Nonary-Integrator](https://github.com/UEOAdora/999-Nonary-Integrator) 克隆到同一父目录。后者提供脚本解析、资源读取和语音对齐表。
 2. 同级新建 `NDS`，放入日版底本的 ACG 汉化镜像。版本必须匹配相邻项目 `resources.py` 的 `ROM_SHA`。同级 `ZETNG` 放入 PC 游戏目录，工具会按 `ze1_data.bin` 查找并校验资源。当前 3DS 构建只验证过这一组输入。
-3. 将下列依赖准备到本仓库的 `local` 目录。将 FFmpeg 加入 PATH，并确认系统安装了微软雅黑常规和粗体。请为中间缓存、影片和最终镜像留足磁盘空间。
+3. 将下列依赖准备到本仓库的 `local` 目录。将 FFmpeg 加入 PATH，并确认系统安装了微软雅黑常规（`msyh.ttc`）和宋体（`simsun.ttc`）。请为中间缓存、影片和最终镜像留足磁盘空间。
 4. 在项目根目录打开 PowerShell，运行下方构建命令。首次导入会使用 DeSmuME 读取本地镜像的临时副本并生成原版参考画面。
 
 ```text

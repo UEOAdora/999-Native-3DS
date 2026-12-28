@@ -108,24 +108,31 @@ def labels():
     }
 
 
-def build(local):
-    font = ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc", 15)
+def menu_atlas():
+    font = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 16)
+    digits = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 14)
+    title = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 21)
     data = bytearray()
     header = ["// Generated from the local system font."]
-    for name, text in labels().items():
-        # One byte of coverage per glyph pixel for small antialiased labels.
-        face = (
-            ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 13)
-            if (name.startswith("N") and name[1:].isdigit())
-            else font
-        )
-        mask = face.getmask(text, mode="L")
+    strings = labels()
+    for key in ("NEW", "LOAD", "READ", "FLOW", "SET"):
+        strings["TITLE_" + key] = strings[key]
+    for name, text in strings.items():
+        large = name.startswith("TITLE_")
+        stamp = name.startswith("N") and name[1:].isdigit()
+        face = title if large else digits if stamp else font
+        mask = face.getmask(text, mode="L" if large else "1")
         w, h = mask.size
-        assert w <= 294 and h <= 21
+        assert w <= (8 if stamp else 294) and h <= (26 if large else 18), name
         header.append(f"#define UI_{name} {len(data)}")
         data += struct.pack("<HB", w, h) + bytes(mask)
+    return data, "\n".join(header) + "\n"
+
+
+def build(local):
+    data, header = menu_atlas()
     (local / "menu-font.bin").write_bytes(data)
-    (local / "menu_assets.h").write_text("\n".join(header) + "\n", encoding="ascii")
+    (local / "menu_assets.h").write_text(header, encoding="ascii")
 
 
 if __name__ == "__main__":

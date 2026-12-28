@@ -57,6 +57,7 @@ static bool setup(void) {
         !C3D_TexInit(&uiTex[i], 512, 256, GPU_RGBA4))
       return false;
     C3D_TexSetFilter(&backgrounds[i], GPU_LINEAR, GPU_LINEAR);
+    C3D_TexSetFilter(&uiTex[i], GPU_NEAREST, GPU_NEAREST);
   }
   if (!C3D_TexInit(&atlas, 1024, 1024, GPU_RGBA5551))
     return false;

@@ -303,7 +303,7 @@ def build():
             print(kind, name, order.get(name), im.size)
             rows.append((im.width, im.height, put(rgb.astype("<u2").tobytes())))
         table("Sprite", kind, rows)
-    ui = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 14)
+    ui = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 14)
     # These concise UI labels only replace investigation captions. Script
     # dispatch and hit testing still use the DS names. Reject a changed order.
     keys = list(dict.fromkeys(a[5] for a in db["actions"] if a[4] == 0))
@@ -372,7 +372,7 @@ def build():
         "inspectKey": "Y 查看",
         "backKey": "B 返回",
         "sudokuHelp": "点选方格，再点数字",
-        "exploreHelp": "L 道具   R 文件   X 地图   Y 计算器   SELECT 流程图",
+        "exploreHelp": "L道具  R文件  X地图  Y计算器  SELECT流程图",
         "resetKey": "L 重置",
         "actionKey": "A 选择",
         "inputKey": "A 输入",

@@ -2,7 +2,8 @@
 enum { T_NEW, T_LOAD, T_RECORDS, T_FLOW, T_SETUP, T_COUNT };
 enum { M_SAVE, M_MAP, M_CALC, M_FILE, M_LOG, M_FLOW, M_SETTINGS, M_HOME };
 static int titleRow, systemRow, menuTool, homeChoice;
-static const int titleNames[] = {UI_NEW, UI_LOAD, UI_READ, UI_FLOW, UI_SET};
+static const int titleNames[] = {UI_TITLE_NEW, UI_TITLE_LOAD, UI_TITLE_READ,
+                                 UI_TITLE_FLOW, UI_TITLE_SET};
 static const int systemNames[] = {UI_SAVE, UI_MAP,  UI_CALC, UI_FILE,
                                   UI_LOG,  UI_FLOW, UI_SET,  UI_HOME};
 static const int valuesUI[] = {UI_P0,  UI_P1,  UI_P2,  UI_P3, UI_P4,  UI_P5,
@@ -24,10 +25,23 @@ static void menuLabel(int offset, int cx, int cy, int color) {
   for (int j = 0; j < h; j++)
     for (int i = 0; i < w; i++) {
       int a = data[j * w + i];
-      if (a < 48)
+      if (!a)
         continue;
-      pixel(bot, x + i + 1, y + j + 1, 0);
-      pixel(bot, x + i, y + j, a >= 145 ? color : ((color & 0xf7de) >> 1));
+      if (a == 255) {
+        pixel(bot, x + i, y + j, color);
+        continue;
+      }
+      // Only the large title lettering has partial coverage. Blend it into
+      // the button's actual RGBA4 texel instead of outlining each stroke.
+      if ((unsigned)(x + i) >= 320 || (unsigned)(y + j) >= 240)
+        continue;
+      u16 *dst = bot + morton(x + i, y + j, 512);
+      int fg = packedUI(color), bg = *dst, result = 15;
+      for (int shift = 4; shift <= 12; shift += 4) {
+        int p = (fg >> shift) & 15, q = (bg >> shift) & 15;
+        result |= ((p * a + q * (255 - a) + 127) / 255) << shift;
+      }
+      *dst = result;
     }
 }
 static void metal(int x, int y, int w, int h, int name, int selected,
@@ -64,7 +78,8 @@ static void metal(int x, int y, int w, int h, int name, int selected,
         pixel(bot, x + w - 8 - i, y + h / 2 + j, GOLD);
       }
   }
-  menuLabel(name, x + w / 2, y + h / 2, enabled ? WHITE : 0x94d3);
+  menuLabel(name, x + w / 2, y + h / 2,
+            !enabled ? 0xad75 : selected ? INK : WHITE);
 }
 #include "slots.h"
 static void drawTitle(void) {

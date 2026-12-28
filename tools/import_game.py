@@ -470,7 +470,9 @@ ui = [
     "按 START 存档",
     "存档不兼容",
 ]
-font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 14)
+# Native-size CJK bitmap strikes keep adjacent strokes apart in 1-bit masks.
+font = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 14)
+emit("#define UI_BITMAP_STRIKES 1")
 
 for t in ui + labels:
     im = Image.new("L", (320, 20))

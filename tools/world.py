@@ -9,7 +9,7 @@ from save_layout import save_version
 import numpy as np
 from data import res, rom, root, script, story
 from extra import normalize_line, styled
-from PIL import Image, ImageDraw
+from PIL import Image, ImageFont
 from room import shapes
 from stairs import ds_table
 from world_assets import episodes, local, rooms
@@ -44,11 +44,17 @@ def compile_world(ctx, existing):
     assert world["size"] < 0x30000000 and audio["size"] < 0x70000000
     # Use a separate UI bitmap range. No control labels depend on the NDS font encoding.
     labels = {}
+    node_font = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 16)
 
-    def label(s):
+    def label(s, face=font):
         if s not in labels:
             im = Image.new("1", (256, 20))
-            ImageDraw.Draw(im).text((0, 0), s, 1, font=font)
+            mask = face.getmask(s, mode="1")
+            w, h = mask.size
+            if w > 256 or h > 20:
+                raise ValueError(f"UI label too large: {s!r} ({w}x{h})")
+            if w and h:
+                im.paste(Image.frombytes("L", mask.size, bytes(mask)), (0, (20 - h) // 2))
             labels[s] = blob(np.packbits(np.asarray(im), bitorder="little").tobytes())
         return labels[s]
 
@@ -69,7 +75,8 @@ def compile_world(ctx, existing):
     array(
         "Node",
         "nodes",
-        [(*p, label(ui["zh"][i]), label(ui["zh"][76 + i])) for i, p in enumerate(node)],
+        [(*p, label(ui["zh"][i], node_font), label(ui["zh"][76 + i], node_font))
+         for i, p in enumerate(node)],
     )
     array("Choice", "paths", graph("edges"))
     crew = json.loads("[" + re.search(r" crew\[\]=\{(.+?)\};", sea)[1] + "]")
