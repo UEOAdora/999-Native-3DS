@@ -1,6 +1,6 @@
 #include "flow.h"
 static int labelWidth(int pos) {
-  const u8 *bits = art + pos;
+  const u8 *bits = artAt(pos);
   int w = 0;
   for (int y = 0; y < 20; y++)
     for (int x = 255; x >= w; x--)
@@ -11,7 +11,7 @@ static int labelWidth(int pos) {
   return w;
 }
 static void worldText(u16 *fb, int pos, int x, int y, int color) {
-  const u8 *bits = art + pos;
+  const u8 *bits = artAt(pos);
   int limit = fb == top ? 400 : 320;
   for (int j = 0; j < 20; j++)
     for (int i = 0; i < 256 && x + i < limit; i++)
@@ -140,7 +140,7 @@ static void drawChart(void) {
       box(top, x + 17, y + 20, 8, 2, 0x4aab);
       continue;
     }
-    const u16 *data = (const u16 *)(art + flowHeads[j]);
+    const u16 *data = (const u16 *)(artAt(flowHeads[j]));
     for (int r = 0; r < 42; r++)
       for (int c = 0; c < 42; c++)
         pixel(top, x + c, y + r, data[42 * r + c]);
@@ -518,7 +518,7 @@ static void worldDraw(int *t, int *b) {
     box(bot, 0, 0, 320, 211, INK);
     for (int j = 0; j < 3; j++) {
       int x = j == 2 ? 118 : 65 + j * 106, y = j == 2 ? 119 : 14;
-      const u16 *data = (const u16 *)(art + tileArt[tile[j]]);
+      const u16 *data = (const u16 *)(artAt(tileArt[tile[j]]));
       for (int r = 0; r < 84; r++)
         for (int c = 0; c < 84; c++) {
           int px = c, py = r;
@@ -536,7 +536,7 @@ static void worldDraw(int *t, int *b) {
   } else if (device == MINI_B11_PIANO) {
     *t = -1;
     *b = W_BG_PIANO;
-    const u16 *data = (const u16 *)(art + W_SCORE);
+    const u16 *data = (const u16 *)(artAt(W_SCORE));
     for (int y = 0; y < 109; y++)
       for (int x = 0; x < 384; x++)
         pixel(top, x + 8, y + 48, data[y * 384 + x]);

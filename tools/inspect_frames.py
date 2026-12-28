@@ -158,6 +158,7 @@ assert all(
 assert any(b"complete" in line and b"pass=1" in line for line in t)
 assert any(b"entered-stairs" in line and b"pass=1" in line for line in t)
 assert b"story-read-error" not in log and b"actor-alloc-fail" not in log
+assert b"media-read-error" not in log and b"audio-alloc-fail" not in log
 for key in ("together", "closeup", "duo", "stacked", "branch", "clear"):
     for half in (frames[key][:240], frames[key][240:, 40:-40]):
         assert np.unique(half).size > 100 and np.count_nonzero(half) > 20000, key

@@ -16,7 +16,7 @@ import numpy as np
 from tiles import tiles
 
 frame = 1024 * 544 // 2
-names = "stairs m10a a11b b11b world speech cinematics exhibits a01-video".split()
+names = "stairs m10a a11b b11b world speech cinematics exhibits a01-video media".split()
 cache = local / "standalone.romfs"
 idx = cache.with_suffix(".stamp")
 start = 4096
@@ -36,9 +36,13 @@ def rom_header(length):
     return data
 
 
+def source_path(sd, name):
+    return local / "media.bin" if name == "media" else sd / f"native999-{name}.bin"
+
+
 def build():
     sd = next(local.glob("azahar-*/user/sdmc"))
-    sources = [sd / f"native999-{n}.bin" for n in names]
+    sources = [source_path(sd, n) for n in names]
     meta = local / "cinematics.json"
     state = [
         [f.name, f.stat().st_size, f.stat().st_mtime_ns]
@@ -171,11 +175,11 @@ def verify(target):
             0x3953464E,
             1,
             target.stat().st_size - fs,
-            9,
+            len(names),
         )
         entries = list(struct.iter_unpack("<5I", f.read(20 * amount)))
         for n, (offset, length, raw, table, count) in zip(names, entries):
-            with (sd / f"native999-{n}.bin").open("rb") as source:
+            with (source_path(sd, n)).open("rb") as source:
                 f.seek(fs + offset)
                 remaining = raw
                 while remaining:

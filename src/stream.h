@@ -221,6 +221,5 @@ static int readSamples(void *dst, int pos, int first, int bytes) {
   }
   if (pos < 0)
     return readStory(dst, -pos + first * 2, bytes);
-  memcpy(dst, art + pos + first * 2, bytes);
-  return 1;
+  return readArt(dst, pos + first * 2, bytes);
 }

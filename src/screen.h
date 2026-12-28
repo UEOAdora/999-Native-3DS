@@ -14,7 +14,7 @@ static void panel(int x, int y, int w, int h) {
       int ix = (tx == 2 ? i - w + 8 : i) & 7,
           iy = (ty == 2 ? j - h + 8 : j) & 7;
       int c =
-          art[DS_FRAME + tile * 32 + iy * 4 + ix / 2] >> (4 * (ix & 1)) & 15;
+          artAt(DS_FRAME)[tile * 32 + iy * 4 + ix / 2] >> (4 * (ix & 1)) & 15;
       if (c)
         pixel(bot, x + i, y + j, framePal[c]);
     }
@@ -330,7 +330,7 @@ static void render(void) {
       typeset(id, bot, left, y + 11, 204, 1, 0, 120, WHITE);
       if (cur != j)
         continue;
-      const u16 *pointer = (const u16 *)(art + DS_POINTER);
+      const u16 *pointer = (const u16 *)(artAt(DS_POINTER));
       for (int r = 0; r < 10; r++)
         for (int col = 0; col < 10; col++) {
           int c = pointer[10 * r + col];
@@ -392,7 +392,7 @@ static void render(void) {
     bot = top;
     panel(0, 179, 400, 61);
     bot = tmp;
-    glyphRow(top, (const u16 *)(art + FILE_MESSAGE), 10, 188, 28);
+    glyphRow(top, (const u16 *)(artAt(FILE_MESSAGE)), 10, 188, 28);
     arrow(top, 375, 221);
     break;
   }
@@ -403,7 +403,7 @@ static void render(void) {
       panel(2, 1, 316, 205);
       if (!filePage) {
         for (int i = 0; i < LEN(bookLines); i++)
-          glyphRow(bot, (const u16 *)(art + bookLines[i]), 10, 8 + 17 * i, 25);
+          glyphRow(bot, (const u16 *)(artAt(bookLines[i])), 10, 8 + 17 * i, 25);
       } else if (filePage <= LEN(guideLabels)) {
         Clip g = guideLabels[filePage - 1];
         for (int i = 0; i < g.n; i++)
@@ -411,7 +411,7 @@ static void render(void) {
       } else {
         const FilePage *doc = filePages + (filePage - 1 - LEN(guideLabels));
         for (int i = 0; i < doc->n; i++)
-          glyphRow(bot, (const u16 *)(art + doc->rows[i]), 18, 10 + 17 * i, 25);
+          glyphRow(bot, (const u16 *)artAt(doc->rows[i]), 18, 10 + 17 * i, 25);
       }
       panel(0, 209, 97, 31);
       label(521, 25, 213, AQUA);

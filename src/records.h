@@ -128,7 +128,7 @@ static void fileTitle(int index, int x, int y, int color) {
   if (index < LEN(handbook))
     caption(bot, handbook[index][0], x, y, color);
   else
-    glyphRow(bot, (const u16 *)(art + recordTitles[index - LEN(handbook)]),
+    glyphRow(bot, (const u16 *)(artAt(recordTitles[index - LEN(handbook)])),
              x - 126, y + 3, 21);
 }
 static void fileDraw(void) {
@@ -160,7 +160,7 @@ static void fileDraw(void) {
   if (i < LEN(handbook))
     caption(top, handbook[i][0], 200, 14, GOLD);
   else
-    glyphRow(top, (const u16 *)(art + recordTitles[i - LEN(handbook)]), 50, 20,
+    glyphRow(top, (const u16 *)(artAt(recordTitles[i - LEN(handbook)])), 50, 20,
              25);
   if (i < LEN(handbook) - LEN(filePages)) {
     for (int j = 1; handbook[i][j]; j++)
@@ -170,6 +170,6 @@ static void fileDraw(void) {
         i >= LEN(handbook) ? records + (i - LEN(handbook))
                            : filePages + (i - (LEN(handbook) - LEN(filePages)));
     for (int j = 0; j < doc->n; j++)
-      glyphRow(top, (const u16 *)(art + doc->rows[j]), 50, 44 + 16 * j, 25);
+      glyphRow(top, (const u16 *)artAt(doc->rows[j]), 50, 44 + 16 * j, 25);
   }
 }

@@ -56,7 +56,7 @@ static void revealTick(void) {
 static void glyph(u16 *fb, u16 symbol, int x, int y, int color) {
   if (symbol & 0x4000) {
     Sprite s = buttonArt[symbol & 15];
-    const u16 *pix = (const u16 *)(art + s.offset);
+    const u16 *pix = (const u16 *)(artAt(s.offset));
     for (int j = 0; j < s.h; j++)
       for (int i = 0; i < s.w; i++)
         if (pix[j * s.w + i])
@@ -78,7 +78,7 @@ typedef struct {
 static Layout typeset(int id, u16 *fb, int x, int y, int width, int maxRows,
                       int start, int limit, int color) {
   TextInfo text = styled[id];
-  const u16 *str = (const u16 *)(art + text.text);
+  const u16 *str = (const u16 *)(artAt(text.text));
   Layout l = {1, x, y, 0};
   for (int j = start; j < text.length; j++) {
     u16 v = str[j];
@@ -187,7 +187,7 @@ static void textPage(void) {
             x = 334;
         }
         panel(x, 148, 65, 32);
-        const u16 *name = (const u16 *)(art + s.text);
+        const u16 *name = (const u16 *)(artAt(s.text));
         int advance = s.n > 4 ? 8 : 12;
         for (int j = 0; j < s.n; j++)
           glyph(top, name[j], x + 32 - s.n * advance / 2 + j * advance, 158,

@@ -85,7 +85,7 @@ static bool setup(void) {
       return false;
     iconX[i] = x;
     iconY[i] = y;
-    const u16 *src = (const u16 *)(art + s.offset);
+    const u16 *src = (const u16 *)(artAt(s.offset));
     for (int k = 0; k < LEN(clueIcons); k++)
       if (i == 37 + clueIcons[k].scene)
         src = cluePixels + clueIcons[k].fn;
@@ -230,12 +230,12 @@ static void loadScene(int slot, int id) {
       textureId[slot] = -1;
     return;
   }
-  const u8 *src = art + id + 4;
-  if (art[id] == 'M') {
+  const u8 *src = artAt(id) + 4;
+  if (*artAt(id) == 'M') {
     for (int y = 0; y < 192; y++)
       for (int x = 0; x < 256; x++)
         dst[morton(x, y, 1024)] = ((const u16 *)src)[y * 256 + x];
-  } else if (art[id] == 'P') {
+  } else if (*artAt(id) == 'P') {
     // Four 4x4 blocks form a PICA tile. Each already contains a byte
     // offset into the shared RGB565 palette and Morton-ordered selectors.
     for (int y = 0; y < 544; y += 8) {
@@ -244,7 +244,7 @@ static void loadScene(int slot, int id) {
         u32 offset, bits;
         memcpy(&offset, src, 4);
         memcpy(&bits, src + 4, 4);
-        const u16 *pal = (const u16 *)(art + offset);
+        const u16 *pal = (const u16 *)(artAt(offset));
 #pragma clang loop unroll(full)
         for (int j = 0; j < 16; j++) {
           out[j] = pal[bits & 3];
@@ -260,7 +260,7 @@ static void loadScene(int slot, int id) {
     if (!(mask & (1u << i)))
       continue;
     Layer l = layers[i];
-    const u16 *pixels = (const u16 *)(art + l.offset);
+    const u16 *pixels = (const u16 *)(artAt(l.offset));
     for (int y = 0; y < l.h; y += 8) {
       u16 *out = dst + (y + l.y) * 1024 + l.x * 8;
       for (int x = 0; x < l.w * 8; x++) {
@@ -271,7 +271,7 @@ static void loadScene(int slot, int id) {
     }
   }
   cabinClues(dst, id, mask);
-  GSPGPU_FlushDataCache(dst, (art[id] == 'M' ? 192 : 544) * 1024 * 2);
+  GSPGPU_FlushDataCache(dst, (*artAt(id) == 'M' ? 192 : 544) * 1024 * 2);
 }
 static void drawTint(C3D_Tex *tex, int x, int y, int w, int h, float dx,
                      float dy, float dw, float dh, C2D_ImageTint *tint) {
@@ -309,7 +309,8 @@ static void drawFilm(int isPan) {
     video = backgrounds[0];
     video.fmt = GPU_ETC1;
     video.size = 1024 * 1024 / 2;
-    memcpy(video.data, art + part.pos, part.n);
+    if (!readArt(video.data, part.pos, part.n))
+      return;
     GSPGPU_FlushDataCache(video.data, part.n);
     return;
   }
@@ -341,7 +342,10 @@ static void drawFilm(int isPan) {
     svcOutputDebugString("movie-error memory", 18);
     return;
   }
-  if (tjDecompress2(decoder, art + f.pos, f.n, rgb, w, 0, h, 0, 256 | 2048) <
+  // The output texture is unused until the RGB decode completes.
+  u8 *jpeg = backgrounds[0].data;
+  if (f.n > 1024 * 1024 * 2 || !readArt(jpeg, f.pos, f.n) ||
+      tjDecompress2(decoder, jpeg, f.n, rgb, w, 0, h, 0, 256 | 2048) <
       0) {
     svcOutputDebugString("movie-error", 11);
     return;

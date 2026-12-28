@@ -1,16 +1,16 @@
 // Read-only media from a standalone homebrew image. SD saves stay separate.
 #ifdef IMAGE_BUILD
 extern int LZ4_decompress_safe(const char *, char *, int, int);
-enum { IMAGE_FRAME = 1024 * 544 / 2 };
+enum { IMAGE_BANKS = 10, IMAGE_FRAME = 1024 * 544 / 2 };
 typedef struct {
   u32 base, size, raw, table, count;
 } ImageEntry;
 static struct {
   u32 magic, version, size, count;
-  ImageEntry entries[9];
+  ImageEntry entries[IMAGE_BANKS];
 } volume;
 static Handle imageFile;
-static u32 *positions[9];
+static u32 *positions[IMAGE_BANKS];
 static int imageRead(u32 at, void *data, u32 size) {
   u32 got = 0;
   return R_SUCCEEDED(FSFILE_Read(imageFile, &got, at, data, size)) &&
@@ -25,14 +25,15 @@ static int openVolume(void) {
   u64 size = 0;
   if (R_FAILED(r) || R_FAILED(FSFILE_GetSize(imageFile, &size)) ||
       !imageRead(4096, &volume, sizeof volume) || volume.magic != 0x3953464E ||
-      volume.size != size || volume.version != 1 || volume.count != 9) {
+      volume.size != size || volume.version != 1 || volume.count != IMAGE_BANKS ||
+      volume.entries[IMAGE_BANKS - 1].raw != MEDIA_SIZE) {
     char s[96];
     int len = snprintf(s, sizeof s, "volume-error %08x size=%u magic=%08x",
                        (unsigned)r, (unsigned)size, (unsigned)volume.magic);
     svcOutputDebugString(s, len);
     return 0;
   }
-  for (int i = 0; i < 9; i++) {
+  for (int i = 0; i < IMAGE_BANKS; i++) {
     ImageEntry e = volume.entries[i];
     if (e.base < 8192 || e.base >= size || e.raw > e.size ||
         e.raw > size - e.base || e.count > 16000 ||
@@ -63,7 +64,7 @@ static Result assetSize(Handle f, u64 *size) {
 }
 static void assetClose(Handle f) { (void)f; }
 static Result assetRead(Handle f, u32 *got, u32 at, void *dst, u32 bytes) {
-  if (!f || f > 9)
+  if (!f || f > IMAGE_BANKS)
     return -1;
   ImageEntry e = volume.entries[f - 1];
   if (at > e.raw || bytes > e.raw - at || !imageRead(e.base + at, dst, bytes))
@@ -72,7 +73,7 @@ static Result assetRead(Handle f, u32 *got, u32 at, void *dst, u32 bytes) {
   return 0;
 }
 static int frameRead(Handle f, u32 at, void *dst, u32 size, void *scratch) {
-  if (!f || f > 9 || size != IMAGE_FRAME)
+  if (!f || f > IMAGE_BANKS || size != IMAGE_FRAME)
     return 0;
   ImageEntry e = volume.entries[f - 1];
   if (at < e.raw || at >= e.size || (at - e.raw) % size)
@@ -95,3 +96,40 @@ static Result assetOpen(Handle *f, int index, const char *name) {
 #define assetSize FSFILE_GetSize
 #define assetClose FSFILE_Close
 #endif
+
+// Only PCM, MJPEG and panorama payloads can span nonresident pages.
+// Merge consecutive pages so a large sound does not require one IPC per page.
+static int readArt(void *dst, u32 pos, u32 bytes) {
+#ifdef IMAGE_BUILD
+  if (pos > ART_SIZE || bytes > ART_SIZE - pos)
+    return 0;
+  u8 *out = dst;
+  while (bytes) {
+    u32 page = pos / ART_PAGE, n = ART_PAGE - pos % ART_PAGE;
+    int p = artPages[page];
+    int step = p < 0 ? -1 : 1;
+    while (n < bytes && artPages[page + 1] == artPages[page] + step) {
+      page++;
+      n += ART_PAGE;
+    }
+    if (n > bytes)
+      n = bytes;
+    if (p < 0) {
+      u32 offset = (~p) * ART_PAGE + pos % ART_PAGE;
+      if (!imageRead(volume.entries[IMAGE_BANKS - 1].base + offset, out, n)) {
+        memset(dst, 0, (out - (u8 *)dst) + bytes);
+        svcOutputDebugString("media-read-error", 16);
+        return 0;
+      }
+    } else {
+      memcpy(out, artAt(pos), n);
+    }
+    out += n;
+    pos += n;
+    bytes -= n;
+  }
+#else
+  memcpy(dst, artAt(pos), bytes);
+#endif
+  return 1;
+}

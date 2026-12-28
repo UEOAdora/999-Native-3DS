@@ -111,7 +111,11 @@ try {
  if($JourneyRun){$FullRun=$true}
  if($FullRun){$TestRun=$true}
  $flags=@(if($FullRun){'-DTEST_RUN';'-DFULL_RUN'}elseif($TestRun){'-DTEST_RUN'})
- if($Image){$flags+="-DIMAGE_BUILD"}
+ if($Image){
+  & $Python tools/resident.py
+  if($LASTEXITCODE){throw 'Media partition failed'}
+  $flags+="-DIMAGE_BUILD"
+ }
  if($JourneyRun){$flags+="-DJOURNEY_RUN"}
  if($StoryCinemaRun){$flags+="-DSTORY_CINEMA_RUN"}
  if($CinemaRun){$flags+='-DCINEMA_RUN'}

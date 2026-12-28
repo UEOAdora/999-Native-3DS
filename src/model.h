@@ -104,11 +104,11 @@ static void modelDraw(int index) {
   if ((unsigned)index >= LEN(models))
     return;
   Model m = models[index];
-  const u16 *texture = (const u16 *)(art + m.tex);
+  const u16 *texture = (const u16 *)(artAt(m.tex));
   for (int j = 0; j < LEN(clueModels); j++)
     if (clueModels[j].scene == index)
       texture = cluePixels + clueModels[j].fn;
-  drawMesh(index, texture, (const short *)(art + m.mesh), m.faces,
+  drawMesh(index, texture, (const short *)(artAt(m.mesh)), m.faces,
            index == 0 ? .024f : .020f);
 }
 static int previewZoom;

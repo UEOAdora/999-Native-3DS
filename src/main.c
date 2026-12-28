@@ -2,9 +2,22 @@
 #include <3ds.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef IMAGE_BUILD
+#include "resident.h"
+#define ART_FILE "local/resident.bin"
+#else
+#define ART_FILE "local/assets.bin"
+#endif
 __asm__(".section .rodata.assets,\"a\"\n.balign 16\n.global art\nart:\n.incbin "
-        "\"local/assets.bin\"\n.text");
+        "\"" ART_FILE "\"\n.text");
 extern const u8 art[];
+static inline const u8 *artAt(u32 pos) {
+#ifdef IMAGE_BUILD
+  return art + artPages[pos / ART_PAGE] * ART_PAGE + pos % ART_PAGE;
+#else
+  return art + pos;
+#endif
+}
 #include "menu_assets.h"
 __asm__(".section .rodata.assets,\"a\"\n.balign 16\n.global titlePixels\n"
         "titlePixels:\n.incbin \"local/title.bin\"\n.global titleButton\n"
@@ -109,7 +122,7 @@ static void box(u16 *fb, int x, int y, int w, int h, int color) {
       pixel(fb, i, j, color);
 }
 static void label(int id, int x, int y, int color) {
-  const u8 *p = art + (id >= 720   ? A11B_LABELS + (id - 720) * 800
+  const u8 *p = artAt(id >= 720   ? A11B_LABELS + (id - 720) * 800
                        : id >= 710 ? HALL_LABELS + (id - 710) * 800
                        : id >= 700 ? STAIRS_LABELS + (id - 700) * 800
                        : id >= 500 ? EXTRA_LABELS + (id - 500) * 800
@@ -709,7 +722,7 @@ int main(void) {
   closeCinema();
 #ifdef IMAGE_BUILD
   FSFILE_Close(imageFile);
-  for (int j = 0; j < 9; j++)
+  for (int j = 0; j < IMAGE_BANKS; j++)
     free(positions[j]);
 #endif
   if (decoder)
