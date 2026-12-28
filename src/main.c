@@ -117,9 +117,35 @@ static int speak(int id) {
   return 1;
 }
 static void box(u16 *fb, int x, int y, int w, int h, int color) {
-  for (int i = x; i < x + w; i++)
-    for (int j = y; j < y + h; j++)
-      pixel(fb, i, j, color);
+  int right = x + w, bottom = y + h;
+  if (x < 0) x = 0;
+  if (y < 0) y = 0;
+  if (right > 400) right = 400;
+  if (bottom > 240) bottom = 240;
+  if (x >= right || y >= bottom)
+    return;
+  // Adjacent complete 8x8 PICA tiles are contiguous even in Morton order.
+  // Only the four partial edges need individual pixel addresses.
+  const u16 c = packedUI(color);
+  int leftTile = (x + 7) & ~7, rightTile = right & ~7;
+  while (y < bottom) {
+    if (!(y & 7) && y + 8 <= bottom && leftTile < rightTile) {
+      u16 *row = fb + morton(leftTile, y, 512);
+      for (int i = 0; i < (rightTile - leftTile) * 8; i++)
+        row[i] = c;
+      for (int j = y; j < y + 8; j++) {
+        for (int i = x; i < leftTile; i++)
+          fb[morton(i, j, 512)] = c;
+        for (int i = rightTile; i < right; i++)
+          fb[morton(i, j, 512)] = c;
+      }
+      y += 8;
+    } else {
+      for (int i = x; i < right; i++)
+        fb[morton(i, y, 512)] = c;
+      y++;
+    }
+  }
 }
 static void label(int id, int x, int y, int color) {
   const u8 *p = artAt(id >= 720   ? A11B_LABELS + (id - 720) * 800

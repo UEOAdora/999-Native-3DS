@@ -1,20 +1,21 @@
 static void panel(int x, int y, int w, int h) {
   box(bot, x, y, w, h, SHADE);
-  for (int i = 0; i < w; i++)
-    for (int j = 0; j < h; j++) {
+  const u8 *frame = artAt(DS_FRAME);
+  for (int j = 0; j < h; j++)
+    for (int i = 0; i < w; i++) {
+      if (i == 8 && w > 16 && j >= 8 && j < h - 8)
+        i = w - 8;
       int tx = i < 8        ? 0
                : i >= w - 8 ? 2
                             : 1,
           ty = j < 8        ? 0
                : j >= h - 8 ? 2
                             : 1;
-      if (tx == 1 && ty == 1)
-        continue;
       int tile = ty * 3 + tx - (ty == 2 || (ty == 1 && tx == 2));
       int ix = (tx == 2 ? i - w + 8 : i) & 7,
           iy = (ty == 2 ? j - h + 8 : j) & 7;
       int c =
-          artAt(DS_FRAME)[tile * 32 + iy * 4 + ix / 2] >> (4 * (ix & 1)) & 15;
+          frame[tile * 32 + iy * 4 + ix / 2] >> (4 * (ix & 1)) & 15;
       if (c)
         pixel(bot, x + i, y + j, framePal[c]);
     }
