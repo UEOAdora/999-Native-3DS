@@ -463,6 +463,9 @@ static void button(u32 k) {
 }
 #ifdef TEST_RUN
 #include "test.h"
+#ifdef CAPTURE_RUN
+#include "test_capture.h"
+#endif
 #ifdef CAMPAIGN_RUN
 #include "test_campaign.h"
 #ifdef MATRIX_RUN
@@ -536,7 +539,11 @@ int main(void) {
     if (noticeFrames && !--noticeFrames)
       dirty = 1;
 #ifdef TEST_RUN
+#ifdef CAPTURE_RUN
+    k = captureInput();
+#else
     k = turn || panStart >= 0 ? 0 : testInput();
+#endif
 #endif
     // Sample every edge, but never forward it through a non-interactive
     // sequence. A held button must not advance the first line after a film.

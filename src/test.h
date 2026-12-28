@@ -651,6 +651,7 @@ static u32 testInput(void) {
       dumpFrame("sdmc:/map.raw");
       return touch(291, 222);
     }
+#ifndef CAPTURE_RUN
     static int saved;
     if (!saved && indexStep == 10 && held[PHOTO]) {
       saved = 1;
@@ -673,6 +674,7 @@ static u32 testInput(void) {
       note("resume-ok");
       return 0;
     }
+#endif
     if (indexStep == 0 && cur == 0) {
       if (channel(S_M04_BGM_D_04) && ndspChnGetSamplePos(1) > 0)
         note("music-running");
@@ -762,6 +764,7 @@ static u32 testInput(void) {
       indexStep++;
       return touch(160, 15);
     }
+#ifndef CAPTURE_RUN
     if (j == -1) {
       static int attempted;
       if (!attempted && combining >= 0) {
@@ -780,6 +783,7 @@ static u32 testInput(void) {
         note("pair-rejected");
       }
     }
+#endif
     int want = j == -1 ? (combining < 0 ? 2 : 1) : j == -2 ? 0 : 7;
     for (int i = 0; i < nin; i++)
       if (inventory[i] == want) {
@@ -801,6 +805,7 @@ static u32 testInput(void) {
         return j == -2 ? touch(280, 15) : touch(21, 18);
       }
   } else if (mode == DIAL) {
+#ifndef CAPTURE_RUN
     static int tried;
     if (!(tried & (1 << blue))) {
       tried |= 1 << blue;
@@ -809,6 +814,7 @@ static u32 testInput(void) {
         dumpFrame("sdmc:/dial.raw");
       return touch(243, 223);
     }
+#endif
     for (int i = 0; i < 4; i++)
       if (code[i] != answers[blue][i])
         return touch(72 + 37 * i, 108);
@@ -816,11 +822,13 @@ static u32 testInput(void) {
     indexStep++;
     return touch(230, 125);
   } else if (mode == CARD) {
+#ifndef CAPTURE_RUN
     if (!mask && !wrong) {
       note("wrong-cards");
       dumpFrame("sdmc:/cards.raw");
       return touch(245, 220);
     }
+#endif
     if (mask == 25) {
       dumpFrame("sdmc:/inserted.raw");
       note("cards");

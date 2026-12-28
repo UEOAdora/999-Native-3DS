@@ -130,7 +130,15 @@ static int pick(int x, int y) {
 #include "world_ui.h"
 #include "menu.h"
 #include "room_controls.h"
+#ifdef CAPTURE_RUN
+static int tapX, tapY, tapFrames;
+#endif
 static u32 touch(int x, int y) {
+#ifdef CAPTURE_RUN
+  tapX = x;
+  tapY = y;
+  tapFrames = 14;
+#endif
   if (mode == INTERLUDE) {
     if (noticeKind == F_System_MoveIcon)
       return abs(x - moveX) <= 24 && abs(y - moveY) <= 21 ? KEY_A : KEY_B;
@@ -502,5 +510,16 @@ static void render(void) {
     panel(56, 85, 208, 50);
     label(saveNotice, saveNotice >= 720 ? 102 : 123, 98, WHITE);
   }
+#ifdef CAPTURE_RUN
+  if (tapFrames && film < 0 && panStart < 0) {
+    int r = 12 - tapFrames / 2;
+    for (int dy = -r; dy <= r; dy++)
+      for (int dx = -r; dx <= r; dx++) {
+        int d = dx * dx + dy * dy;
+        if (d <= r * r && d >= (r - 2) * (r - 2))
+          pixel(bot, tapX + dx, tapY + dy, d > (r - 1) * (r - 1) ? INK : AQUA);
+      }
+  }
+#endif
   present(t, b);
 }

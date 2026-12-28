@@ -161,6 +161,10 @@
 
 ### 复测方法
 
+**双屏实录**　运行 `./Build.ps1 -Image -CaptureRun`。在独立的 Azahar 便携目录中将内部分辨率设为 3 倍、屏幕布局设为上下排列，用 `azahar.exe -d <输出文件> <999-Capture.3dsx 的绝对路径>` 录制。容器和音视频编码取自 Azahar 的录制设置。本地实测使用 Matroska、libx264 和 AAC。分体版在本机录制开场时读片偏慢，推荐使用单文件版。
+
+录制会用到 `native999-test-capture-` 前缀的手动槽 01。剧本停在大楼梯广播之前，最后依次检查 `capture-saved`、`capture-jumped` 和 `capture-loaded`。出现 `capture-complete` 后可停止录制。若出现 `capture-failed`，前一条 `A01 !` 记录步骤、地图光标、存档菜单状态与存档提示编号。录制模式省略常规自动测试中故意输入错误密码和错误道具组合的步骤。
+
 **同档六结局**　使用全新的便携 Azahar 测试目录（例如 `local/qa/matrix01`），先运行 `./Build.ps1 -Image -TestRun` 生成的 `local/999-A01-Automated.3dsx`，等日志出现 `Native999 end` 再关闭。随后运行 `./Build.ps1 -Image -MatrixRun`，或在测试 SD 卡已备齐九份资源时使用 `./Build.ps1 -MatrixRun`。最后执行 `./tools/Test-Matrix.ps1 -Profile matrix01`。该脚本不依赖副屏，逐次启动并关闭测试实例，保存 `pass-0.log` 至 `pass-6.log`。只在专用目录执行，两种构建共用 `native999-test-a01-` 前缀。已有全解锁记录时可用 `-ResumeAt 6` 重跑交叉跳转。
 
 从选门处起加速对白、略过影片及配音。脚本按结局编号 0、3、1、2、4、5 依次推进，检查重启后的结局集合和节点数量。最后一轮重放各结局直至结算，再经地图跳转。对照组从标题直接读取同一节点，比较 `Save.state` 全数组，另查密室可操作项及数独初盘。两条路径都调用游戏的恢复逻辑，无法检测二者共有的错误。

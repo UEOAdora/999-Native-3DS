@@ -1,5 +1,7 @@
 // Persist VM values only. Graphics/audio buffers are rebuilt after loading.
-#ifdef MATRIX_RUN
+#ifdef CAPTURE_RUN
+#define SAVE_BASE "/native999-test-capture-"
+#elif defined(MATRIX_RUN)
 // Continue the isolated -TestRun opening in the same emulator profile.
 #define SAVE_BASE "/native999-test-a01-"
 #elif defined(CAMPAIGN_RUN)

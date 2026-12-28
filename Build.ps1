@@ -1,6 +1,7 @@
 param(
  [switch]$Image,
  [switch]$JourneyRun,
+ [switch]$CaptureRun,
  [switch]$TestRun,
  [switch]$CinemaRun,
  [switch]$StoryCinemaRun,
@@ -111,6 +112,7 @@ try {
  if($StoryCinemaRun){$CinemaRun=$true}
  if($CinemaRun){$FullRun=$true}
  if($JourneyRun){$FullRun=$true}
+ if($CaptureRun){$FullRun=$true}
  if($FullRun){$TestRun=$true}
  $flags=@(if($FullRun){'-DTEST_RUN';'-DFULL_RUN'}elseif($TestRun){'-DTEST_RUN'})
  if($Image){
@@ -119,6 +121,7 @@ try {
   $flags+="-DIMAGE_BUILD"
  }
  if($JourneyRun){$flags+="-DJOURNEY_RUN"}
+ if($CaptureRun){$flags+="-DCAPTURE_RUN"}
  if($StoryCinemaRun){$flags+="-DSTORY_CINEMA_RUN"}
  if($CinemaRun){$flags+='-DCINEMA_RUN'}
  if($CampaignRun){$flags+="-DCAMPAIGN_RUN"}
@@ -146,6 +149,7 @@ if($LASTEXITCODE){throw 'link'}
  & $Python tools/pack.py
  if($LASTEXITCODE){throw 'Package failed'}
  $name=if($JourneyRun){"999-Journey.3dsx"}elseif($CampaignRun){'999-Campaign.3dsx'}elseif($StoryCinemaRun){'999-StoryCinema.3dsx'}elseif($ReplayRun){'999-Replay.3dsx'}elseif($WorldRun){if($Alternate){'999-World5.3dsx'}else{'999-World4.3dsx'}}elseif($CinemaRun){'999-Cinema.3dsx'}elseif($HallRun -and $FullRun){'999-Hall-FullRun.3dsx'}elseif($HallRun){'999-Hall-Test.3dsx'}elseif($StairsRun){'999-Stairs-FullRun.3dsx'}elseif($FullRun){'999-A01-FullRun.3dsx'}elseif($TestRun){'999-A01-Automated.3dsx'}else{'999-A01.3dsx'}
+ if($CaptureRun){$name="999-Capture.3dsx"}
  if($MatrixRun){$name="999-Matrix.3dsx"}
  if($Image){
   if(!$TestRun){$name="999-Standalone.3dsx"}
