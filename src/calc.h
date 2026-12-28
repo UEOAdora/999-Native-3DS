@@ -1,8 +1,10 @@
 #include <math.h>
 // Small four-function calculator. Independent of the investigation cursor.
-static const int keypad[] = {7, 8, 9, 13, 4,  5, 6,  12,
-                             1, 2, 3, 11, 16, 0, 14, 10};
-static int padIndex, calcOp, fresh = 1, calcError;
+static const int keypad[] = {1, 2, 3, 4, 5, 10, 11, 6, 7, 8, 9, 0, 12, 14};
+static int padIndex = -1, calcOp, fresh = 1, calcError, rootShown, entered;
+static int keyX(int i) {
+  return (13 + (i % 7) * 31 + (i % 7 >= 5 ? 14 : 0)) * 5 / 4;
+}
 static double total, number;
 static void calcButton(u32 k, int dx, int dy) {
   if (k & (KEY_B | KEY_Y)) {
@@ -12,18 +14,27 @@ static void calcButton(u32 k, int dx, int dy) {
       look();
     return;
   }
-  padIndex = (padIndex + 16 + dx + 4 * dy) % 16;
-  if (!(k & (KEY_A | KEY_X | KEY_L)))
+  if (dx || dy)
+    padIndex = padIndex < 0 ? 0 : (padIndex + 14 + dx + 7 * dy) % 14;
+  if (!(k & (KEY_A | KEY_X | KEY_L | KEY_R | KEY_START)))
     return;
-  int op = k & KEY_X ? 16 : k & KEY_L ? 17 : keypad[padIndex];
+  int op = k & KEY_X ? 16 : k & KEY_L ? 17 : k & KEY_R ? 13 :
+           k & KEY_START ? 18 : keypad[padIndex < 0 ? 0 : padIndex];
   cue(S_SE_SYS_CLICK, 72, 0);
+  if (op == 18) {
+    rootShown = !calcError && number >= 0 && number == (int)number;
+    return;
+  }
+  rootShown = 0;
   if (op == 16 || calcError) {
+    entered = 0;
     calcOp = calcError = 0;
     number = total = 0;
     fresh = 1;
     if (op >= 10)
       return;
   }
+  entered = 1;
   if (op < 10) {
     if (fresh)
       number = 0;
@@ -56,55 +67,54 @@ static void calcButton(u32 k, int dx, int dy) {
   }
 }
 static u32 calcTouch(int x, int y) {
-  if (y < 36)
-    return x < 97 ? KEY_B : x > 226 ? KEY_L : 0;
-  if (y < 78 || x < 8 || x >= 312 || y >= 238)
-    return 0;
-  padIndex = (y - 78) / 40 * 4 + (x - 8) / 76;
-  return KEY_A;
+  if (y >= 200) {
+    padIndex = -1;
+    return x < 87 ? KEY_Y : x < 200 ? KEY_START : KEY_X;
+  }
+  if (y < 115)
+    return x < 72 ? (y < 56 ? KEY_L : KEY_R) : 0;
+  for (int i = 0; i < 14; i++) {
+    int left = keyX(i), topY = i < 7 ? 117 : 156;
+    if (x >= left && x < left + 38 && y >= topY && y < topY + 39) {
+      padIndex = i;
+      return KEY_A;
+    }
+  }
+  return 0;
 }
 static void calcDraw(void) {
-  panel(0, 0, 320, 240);
-  label(501, 24, 9, AQUA);
-  label(510, 136, 9, WHITE);
-  label(513, 257, 9, AQUA);
-  panel(10, 35, 300, 39);
+  toolPage = LCD_PAGE;
+  lcdText[0][0] = lcdText[1][0] = 0;
+  box(bot, 15, 18, 40, 32, 0);
+  box(bot, 15, 70, 40, 32, 0);
+  label(513, 21, 24, 0x56c9);
+  label(542, 28, 76, 0x56c9);
   if (calcError)
-    label(514, 249, 43, GOLD);
-  else {
-    double positive = fabs(number);
-    int whole = (int)positive;
-    char digits[20];
-    int n =
-        snprintf(digits, sizeof digits, "%s%d", number < 0 ? "-" : "", whole);
-    int frac = (int)((positive - whole) * 1000000 + 0.5);
-    if (frac) {
-      if (frac == 1000000)
-        n = snprintf(digits, sizeof digits, "%s%d", number < 0 ? "-" : "",
-                     whole + 1);
-      else {
-        n += snprintf(digits + n, sizeof digits - n, ".%06d", frac);
-        while (digits[n - 1] == '0')
-          n--;
-      }
-    } else if (number >= 0) {
-      label(511, 19, 43, AQUA);
-      label(529 + (whole ? 1 + (whole - 1) % 9 : 0), 76, 43, GOLD);
+    label(514, 253, 25, GOLD);
+  else if (entered) {
+    int whole = (int)fabs(number);
+    // Leave two cells for the extra controls, and keep the sign on screen.
+    int precision = 6;
+    int n;
+    do {
+      n = snprintf(lcdText[0], sizeof lcdText[0], "%.*f", precision, number);
+    } while (n > 11 && --precision);
+    if (precision) {
+      while (n > 0 && lcdText[0][n-1] == '0')
+        lcdText[0][--n] = 0;
+      if (n > 0 && lcdText[0][n-1] == '.')
+        lcdText[0][--n] = 0;
     }
-    for (int i = 0; i < n; i++) {
-      int d = digits[i] == '-' ? 11 : digits[i] == '.' ? 15 : digits[i] - '0';
-      label(529 + d, 296 - (n - i) * 11, 43, WHITE);
-    }
+    if (rootShown)
+      lcdText[1][0] = '0' + (whole ? 1 + (whole - 1) % 9 : 0);
     if (calcOp)
-      label(529 + calcOp, 289, 43, AQUA);
+      label(529 + calcOp, 76, 76, AQUA);
   }
-  for (int i = 0; i < 16; i++) {
-    int x = 8 + 76 * (i % 4), y = 78 + 40 * (i / 4);
-    panel(x, y, 75, 39);
-    int v = keypad[i];
-    label(v == 16 ? 512 : 529 + v, x + (v == 16 ? 21 : 31), y + 8,
-          i == padIndex ? GOLD
-          : v < 10      ? WHITE
-                        : AQUA);
+  if (padIndex >= 0) {
+    int x = keyX(padIndex), y = padIndex < 7 ? 117 : 156;
+    box(bot, x, y, 36, 2, AQUA);
+    box(bot, x, y + 34, 36, 2, AQUA);
+    box(bot, x, y, 2, 36, AQUA);
+    box(bot, x + 34, y, 2, 36, AQUA);
   }
 }

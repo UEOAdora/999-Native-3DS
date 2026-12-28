@@ -146,6 +146,7 @@ assert all(
         b"touch-select",
         b"pair-rejected",
         b"document",
+        b"file-pages-ok",
         b"file-message",
         b"inspect-on-pickup",
         b"calculator",

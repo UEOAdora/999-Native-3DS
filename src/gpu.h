@@ -26,7 +26,15 @@ static inline void pixel(u16 *fb, int x, int y, int c) {
     return;
   fb[morton(x, y, 512)] = packedUI(c);
 }
+// Reuse the lower scene texture for pre-tiled, 3x DS utility pages.
+__asm__(".section .rodata.assets,\"a\"\n.balign 4\n.global toolPixels\n"
+        "toolPixels:\n.incbin \"local/tool-pages.bin\"\n.text");
+extern const u16 toolPixels[];
+enum { LCD_PAGE = -10, INDEX_PAGE = -11 };
+static int toolPage, toolRows, toolTabs[6];
+static char lcdText[2][20];
 static void beginUI(void) {
+  toolPage = toolRows = 0;
   // gspWaitForVBlank already paces the outer loop. An additional FrameSync
   // here would drop every other refresh during fades and hold each streamed
   // frame.
@@ -376,7 +384,18 @@ static void present(int t, int b) {
   }
   int separate = t != b || (stage == WORLD && film < 0 &&
                             direction.mono[0] != direction.mono[1]);
-  if (separate)
+  if (toolPage) {
+    if (textureId[1] != toolPage) {
+      int lcd = toolPage == LCD_PAGE;
+      int width = lcd ? 768 : 1024, height = lcd ? 672 : 992;
+      const u16 *src = toolPixels + (lcd ? 0 : 768 * 672);
+      u16 *dst = backgrounds[1].data;
+      for (int y = 0; y < height; y += 8)
+        memcpy(dst + y * 1024, src + y * width, width * 8 * sizeof(u16));
+      GSPGPU_FlushDataCache(dst, 1024 * height * sizeof(u16));
+      textureId[1] = toolPage;
+    }
+  } else if (separate)
     loadScene(1, b);
   for (int i = 0; i < 2; i++) {
     int w = i ? 320 : 400;
@@ -398,6 +417,34 @@ static void present(int t, int b) {
         C2D_DrawRectangle(0, 0, 0, 65, 240, dark, clear, dark, clear);
         C2D_DrawRectangle(335, 0, 0, 65, 240, clear, dark, clear, dark);
       }
+      draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
+      continue;
+    }
+    if (i && toolPage) {
+      C3D_Tex *tex = backgrounds + 1;
+      draw(tex, 0, 0, 768, 576, 0, 0, 320, 240);
+      for (int j = 0; j < toolRows; j++) {
+        int tab = toolTabs[j];
+        draw(tex, tab % 2 * 512, 580 + tab / 2 * 68, 510, 60,
+             54, 42 + 27 * j, 212, 25);
+      }
+      if (toolPage == LCD_PAGE)
+        for (int row = 0; row < 2; row++) {
+          int col = 0;
+          for (int j = strlen(lcdText[row]); j-- > 0;) {
+            int d = lcdText[row][j] - '0';
+            if (d == '.' - '0')
+              box(bot, 302 - (95 * col) / 4, 44 + 52 * row, 3, 4, 0x07e0);
+            else {
+              if (d < 0)
+                box(bot, 284 - (95 * col) / 4, 33 + 52 * row, 12, 3, 0x07e0);
+              else
+                draw(tex, d * 66, 582, 57, 78, 278.75f - 23.75f * col,
+                     17.5f + 52.5f * row, 23.75f, 32.5f);
+              col++;
+            }
+          }
+        }
       draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
       continue;
     }
@@ -506,11 +553,6 @@ static void present(int t, int b) {
           icon(27, 199 + 12 * n++, 66, 10, 10);
     }
     draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
-    if (i &&
-        (mode == TALK || mode == CHOOSE) &&
-        !menuOpen && !saveMenu && !historyPage && !bagOpen && !mapOpen &&
-        !settingsOpen && !homePrompt)
-      icon(LEN(sprites) + 4, 0, 219, 65, 20);
     if (i && mode == BAG && combining >= 0) {
       icon(37 + combining, 84, 84, 52, 52);
       if (pairReady)

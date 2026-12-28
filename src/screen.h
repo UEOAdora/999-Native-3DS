@@ -156,7 +156,7 @@ static u32 touch(int x, int y) {
     return systemTouch(x, y);
   if (!saveMenu && !mapOpen && !bagOpen && !historyPage &&
       (mode == TALK || mode == CHOOSE) &&
-      x < 65 && y >= 211)
+      x < 70 && y >= 211)
     return KEY_ZL;
   if ((mode == LOOK || mode == EXPLORE) && !mapOpen) {
     usingPad = 0;
@@ -203,9 +203,7 @@ static u32 touch(int x, int y) {
   if (mode == DOCUMENT) {
     if (!var[BOOK_FLAG])
       return KEY_B;
-    if (y < 206)
-      return 0;
-    return x < 100 ? KEY_LEFT : x >= 220 ? KEY_RIGHT : KEY_B;
+    return directoryTouch(x, y, &filePage, CABIN_DOCS, cabinReading);
   }
   if (mode == CHOOSE) {
     int row = y - questionTop();
@@ -409,29 +407,15 @@ static void render(void) {
     b = FILE_BG;
     if (var[BOOK_FLAG]) {
       t = BOOK_BG;
-      panel(2, 1, 316, 205);
-      if (!filePage) {
-        for (int i = 0; i < LEN(bookLines); i++)
-          glyphRow(bot, (const u16 *)(artAt(bookLines[i])), 10, 8 + 17 * i, 25);
-      } else if (filePage <= LEN(guideLabels)) {
-        Clip g = guideLabels[filePage - 1];
-        for (int i = 0; i < g.n; i++)
-          label(g.pos + i, 15, 10 + i * 26, i ? WHITE : AQUA);
-      } else {
-        const FilePage *doc = filePages + (filePage - 1 - LEN(guideLabels));
-        for (int i = 0; i < doc->n; i++)
-          glyphRow(bot, (const u16 *)artAt(doc->rows[i]), 18, 10 + 17 * i, 25);
-      }
-      panel(0, 209, 97, 31);
-      label(521, 25, 213, AQUA);
-      panel(222, 209, 98, 31);
-      label(522, 248, 213, AQUA);
+      directoryDraw(1, filePage, CABIN_DOCS);
+      if (cabinReading)
+        readDocument(filePage - 1);
     } else {
       panel(39, 88, 242, 48);
       label(41, 116, 98, WHITE);
+      panel(99, 209, 121, 31);
+      label(32, 130, 213, WHITE);
     }
-    panel(99, 209, 121, 31);
-    label(32, 130, 213, WHITE);
     break;
   case BAG:
     break;
@@ -496,6 +480,10 @@ static void render(void) {
   }
   if ((mode == LOOK || mode == EXPLORE) && !saveMenu && !menuOpen && !settingsOpen)
     drawRoomControls();
+  if ((mode == TALK || mode == CHOOSE) && !menuOpen && !saveMenu &&
+      !historyPage && !bagOpen && !mapOpen && !settingsOpen && !homePrompt &&
+      film < 0 && panStart < 0)
+    roomSprite(0, 220, HUD_MENU);
   if (bagOpen)
     bagDraw();
   if (historyPage)

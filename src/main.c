@@ -44,6 +44,7 @@ enum {
 #include "stream.h"
 
 #include "cinema.h"
+static void box(u16 *, int, int, int, int, int);
 #include "gpu.h"
 #include "media.h"
 static void note(const char *s) {
@@ -347,10 +348,17 @@ static void button(u32 k) {
       mode = PLAY;
   } else if (mode == DOCUMENT) {
     if (var[BOOK_FLAG] && (dx || dy)) {
-      int count = 1 + LEN(filePages) + LEN(guideLabels);
-      filePage = (filePage + dx + dy + count) % count;
+      if (dx) {
+        int pages = (CABIN_DOCS + FILE_ROWS - 1) / FILE_ROWS;
+        filePage = (filePage / FILE_ROWS + pages + dx) % pages * FILE_ROWS;
+      } else
+        filePage = (filePage + dy + CABIN_DOCS) % CABIN_DOCS;
       cue(S_SE_A32D_FILE_PAGE, 90, 0);
-    } else if (k & (KEY_B | KEY_Y | KEY_A | KEY_R))
+    } else if (var[BOOK_FLAG] && (k & (KEY_A | KEY_R)))
+      cabinReading = !cabinReading;
+    else if (cabinReading && (k & KEY_B))
+      cabinReading = 0;
+    else if (k & (KEY_B | KEY_L | KEY_Y | KEY_A | KEY_R))
       look();
   } else if (mode == LOOK) {
     if (dx || dy) {
@@ -364,6 +372,7 @@ static void button(u32 k) {
       cue(S_SE_SYS_CLICK, 80, 0);
     } else if (k & (KEY_R | KEY_Y)) {
       cue(S_SE_A32D_FILE_PAGE, 90, 0);
+      cabinReading = 0;
       mode = DOCUMENT;
     } else if (k & KEY_L) {
       cue(S_SE_SYS_CLICK, 90, 0);

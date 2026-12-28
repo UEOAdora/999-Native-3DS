@@ -56,27 +56,27 @@ static void showArea(int *t) {
   box(top, left - 5, row, 12 * m->chars + 10, 20, SHADE);
   dsString(top, m->name, m->chars, left, row + 4, WHITE);
 }
+static u32 directoryTouch(int x, int y, int *cursor, int count, int reading) {
+  if (y < 36)
+    return x < 84 ? KEY_L : x >= 236 ? KEY_A : 0;
+  if (y >= 207)
+    return x < 85 ? KEY_LEFT : x >= 235 ? KEY_RIGHT : 0;
+  if (x < 50 || x > 269 || y < 42 || y >= 204)
+    return 0;
+  int index = *cursor / FILE_ROWS * FILE_ROWS + (y - 42) / 27;
+  if (index >= count)
+    return 0;
+  *cursor = index;
+  // The touch is already decoded. An open document just needs repainting.
+  dirty = 1;
+  return reading ? 0 : KEY_A;
+}
 static u32 fileTouch(int x, int y) {
   if (recordPage == -1)
     return y < 25 && x >= 240 ? KEY_R : KEY_B;
-  if (y >= 205) {
-    if (!recordPage)
-      return x < 105 ? KEY_R : x < 215 ? KEY_B : KEY_Y;
-    if (recordPage == 1)
-      return x < 105 ? KEY_A : x < 215 ? KEY_X : KEY_B;
-    return x < 105 ? KEY_LEFT : x < 215 ? KEY_B : KEY_RIGHT;
-  }
   if (!recordPage)
-    return KEY_R;
-  if (y < 30)
-    return x < 160 ? KEY_LEFT : KEY_RIGHT;
-  if (y >= 198)
-    return 0;
-  int index = fileCursor / FILE_ROWS * FILE_ROWS + (y - 30) / 28;
-  if (index >= fileCount())
-    return 0;
-  fileCursor = index;
-  return recordPage == 2 ? KEY_TOUCH : KEY_A;
+    return y < 205 || x < 105 ? KEY_R : x < 215 ? KEY_B : KEY_Y;
+  return directoryTouch(x, y, &fileCursor, fileCount(), recordPage == 2);
 }
 static void fileInput(u32 k, int dx, int dy) {
   if (recordPage == -1) {
@@ -88,6 +88,10 @@ static void fileInput(u32 k, int dx, int dy) {
       explore();
     return;
   }
+  if ((k & KEY_L) && recordPage) {
+    explore();
+    return;
+  }
   if (k & KEY_Y) {
     mode = CALC;
     return;
@@ -96,11 +100,10 @@ static void fileInput(u32 k, int dx, int dy) {
     recordPage = !recordPage;
     return;
   }
+  if ((k & KEY_R) && recordPage)
+    k = KEY_A;
   if (k & KEY_R) {
-    if (recordPage == 0)
-      recordPage = 1;
-    else
-      explore();
+    recordPage = 1;
     return;
   }
   if (k & KEY_B) {
@@ -117,59 +120,78 @@ static void fileInput(u32 k, int dx, int dy) {
   if (!recordPage || (!dx && !dy))
     return;
   int count = fileCount();
-  if (recordPage == 1 && dx) {
+  if (dx) {
     int pages = (count + FILE_ROWS - 1) / FILE_ROWS;
     fileCursor = (fileCursor / FILE_ROWS + pages + dx) % pages * FILE_ROWS;
   } else
     fileCursor = (fileCursor + dx + dy + count) % count;
   cue(S_SE_A32D_FILE_PAGE, 90, 0);
 }
-static void fileTitle(int index, int x, int y, int color) {
+enum { CABIN_DOCS = 1 + LEN(guideLabels) + LEN(filePages) };
+_Static_assert(CABIN_DOCS == 11 && LEN(handbook) == 10, "DS file tab order");
+static int cabinReading;
+static void directoryDraw(int cabin, int cursor, int count) {
+  toolPage = INDEX_PAGE;
+  int page = cursor / FILE_ROWS;
+  for (int row = 0; row < FILE_ROWS; row++) {
+    int i = page * FILE_ROWS + row;
+    if (i >= count)
+      break;
+    int index = cabin ? i : fileIndex(i);
+    int tab = cabin ? index : index < LEN(handbook) ? index + 1 : CABIN_DOCS;
+    toolTabs[toolRows++] = tab;
+    int y = 42 + 27 * row;
+    if (tab == CABIN_DOCS) {
+      const u16 *title = (const u16 *)artAt(recordTitles[index - LEN(handbook)]);
+      int len = 0;
+      while (len < 21 && title[len])
+        len++;
+      // Fit the original 12px characters inside the index tab.
+      for (int j = 0; j < len; j++) {
+        const Glyph *g = glyphs + title[j];
+        int w = low(12, 198 / len);
+        for (int v = 0; v < 11; v++)
+          for (int u = 0; u < w; u++)
+            if ((g->row[v] >> (u * 12 / w)) & 1)
+              pixel(bot, 61 + j*w + u, y + 7 + v, INK);
+      }
+    }
+    if (i == cursor) {
+      for (int j = 0; j < 9; j++)
+        box(bot, 33+j, y+5+j/2, 1, 14-j, WHITE);
+      outline(bot, 32, y+4, 13, 16, INK);
+    }
+  }
+  int pages = (count + FILE_ROWS - 1) / FILE_ROWS;
+  centerText(bot, digitLabels[page+1], 144, 215, WHITE);
+  centerText(bot, digitLabels[pages], 176, 215, WHITE);
+  for (int y = 0; y < 13; y++)
+    box(bot, 163-y/2, 219+y, 2, 1, WHITE);
+}
+static void readDocument(int index) {
+  box(top, 28, 8, 344, 224, SHADE);
+  if (index < 0) {
+    for (int i = 0; i < LEN(bookLines); i++)
+      glyphRow(top, (const u16 *)artAt(bookLines[i]), 50, 18 + 17*i, 25);
+    return;
+  }
   if (index < LEN(handbook))
-    caption(bot, handbook[index][0], x, y, color);
+    caption(top, handbook[index][0], 200, 14, GOLD);
   else
-    glyphRow(bot, (const u16 *)(artAt(recordTitles[index - LEN(handbook)])),
-             x - 126, y + 3, 21);
+    glyphRow(top, (const u16 *)artAt(recordTitles[index - LEN(handbook)]), 50, 20, 25);
+  if (index < LEN(handbook) - LEN(filePages)) {
+    for (int j = 1; handbook[index][j]; j++)
+      caption(top, handbook[index][j], 200, 36 + j*28, WHITE);
+  } else {
+    const FilePage *doc = index >= LEN(handbook)
+        ? records + (index - LEN(handbook))
+        : filePages + (index - (LEN(handbook) - LEN(filePages)));
+    for (int j = 0; j < doc->n; j++)
+      glyphRow(top, (const u16 *)artAt(doc->rows[j]), 50, 44 + 16*j, 25);
+  }
 }
 static void fileDraw(void) {
-  int count = fileCount();
-  {
-    caption(bot, libraryHelp, 160, 6, AQUA);
-    int page = fileCursor / FILE_ROWS;
-    if (count > FILE_ROWS) {
-      centerText(bot, digitLabels[1 + page], 28, 6, GOLD);
-      centerText(bot, digitLabels[(count + FILE_ROWS - 1) / FILE_ROWS], 292, 6,
-                 WHITE);
-    }
-    for (int row = 0; row < FILE_ROWS; row++) {
-      int i = page * FILE_ROWS + row, y = 30 + 28 * row;
-      if (i >= count)
-        break;
-      box(bot, 14, y, 292, 26, PANEL);
-      if (i == fileCursor)
-        outline(bot, 14, y, 292, 26, GOLD);
-      fileTitle(fileIndex(i), 160, y + 2, i == fileCursor ? GOLD : WHITE);
-    }
-    caption(bot, recordPage == 1 ? fileHelp : pageHelp, 160, 210, WHITE);
-  }
-  if (recordPage == 1)
-    return;
-  int i = fileIndex(fileCursor);
-  box(top, 28, 8, 344, 224, SHADE);
-  outline(top, 28, 8, 344, 224, SEA);
-  if (i < LEN(handbook))
-    caption(top, handbook[i][0], 200, 14, GOLD);
-  else
-    glyphRow(top, (const u16 *)(artAt(recordTitles[i - LEN(handbook)])), 50, 20,
-             25);
-  if (i < LEN(handbook) - LEN(filePages)) {
-    for (int j = 1; handbook[i][j]; j++)
-      caption(top, handbook[i][j], 200, 36 + j * 28, WHITE);
-  } else {
-    const FilePage *doc =
-        i >= LEN(handbook) ? records + (i - LEN(handbook))
-                           : filePages + (i - (LEN(handbook) - LEN(filePages)));
-    for (int j = 0; j < doc->n; j++)
-      glyphRow(top, (const u16 *)artAt(doc->rows[j]), 50, 44 + 16 * j, 25);
-  }
+  directoryDraw(0, fileCursor, fileCount());
+  if (recordPage == 2)
+    readDocument(fileIndex(fileCursor));
 }

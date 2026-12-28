@@ -615,39 +615,44 @@ static u32 testInput(void) {
       note("document");
       dumpFrame("sdmc:/file.raw");
     }
-    if (pages == 1)
-      dumpFrame("sdmc:/guide.raw");
-    if (pages == 7)
-      dumpFrame("sdmc:/help.raw");
-    if (pages++ < 11)
-      return touch(253, 223);
-    if (filePage) {
+    if (pages && (!cabinReading || filePage != (pages - 1) % CABIN_DOCS)) {
       stageFail = 1;
       note("file-pages-fail");
       return 0;
     }
-    return touch(152, 224);
+    if (pages == 1)
+      dumpFrame("sdmc:/guide.raw");
+    if (pages == 8)
+      dumpFrame("sdmc:/help.raw");
+    if (pages++ == 0)
+      return touch(147, 51);
+    if (pages == 7)
+      return touch(276, 226);
+    if (pages == 12)
+      return touch(41, 226);
+    if (pages <= 11)
+      return touch(147, 51 + 27 * ((pages - 1) % 6));
+    note("file-pages-ok");
+    return touch(39, 18);
   }
   if (mode == CALC) {
     static int step;
     switch (step++) {
-    case 0:
-      return touch(120, 91);
-    case 1:
-      return touch(274, 212);
-    case 2:
-      return touch(120, 91);
-    case 3:
-      return touch(196, 212);
+    case 0: return touch(112, 172);
+    case 1: return touch(245, 133);
+    case 2: return touch(112, 172);
+    case 3: return touch(284, 172);
+    case 4: return touch(142, 216);
     default:
-      if (number != 16) {
+      if (number != 16 || !rootShown || strcmp(lcdText[0], "16") ||
+          strcmp(lcdText[1], "7")) {
         note("bad-calc");
         stageFail = 1;
         return 0;
       }
       dumpFrame("sdmc:/calc.raw");
       note("calculator");
-      return touch(42, 21);
+      return touch(42, 224);
     }
   }
   if (mode == LOOK && var[BOOK_FLAG] && readbook == 1) {

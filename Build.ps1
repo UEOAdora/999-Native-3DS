@@ -93,10 +93,17 @@ try {
   & $Python tools/reference.py --title
   if($LASTEXITCODE){throw 'NDS title import failed'}
  }
+ if(!(Test-Path local/reference/ds5786.png) -or !(Test-Path local/reference/dsHistory.png)){
+  & $Python tools/reference.py
+  if($LASTEXITCODE){throw 'NDS menu reference capture failed'}
+ }
  $missingHud = @(2,4,37) | Where-Object {
   !(Test-Path "local/roomHUD/hud$_.bin") -or !(Test-Path "local/roomHUD/s$_.png")
  }
- if($missingHud){
+ $missingTools = @("calc","files","files2","lcd0","lcd1","lcd2","lcd3","lcd4","lcd5","lcd6","lcd7","lcd8","lcd9") | Where-Object {
+  !(Test-Path "local/roomHUD/$_.png")
+ }
+ if($missingHud -or $missingTools){
   & $Python tools/reference.py --hud
   if($LASTEXITCODE){throw 'NDS investigation HUD capture failed'}
  }

@@ -481,11 +481,11 @@ static void worldDraw(int *t, int *b) {
   }
   if (mode == RECORDS) {
     *b = FILE_BG;
-    panel(3, 3, 314, 234);
     if (recordPage) {
       fileDraw();
       return;
     }
+    panel(3, 3, 314, 234);
     caption(bot, mapHelp, 160, 211, AQUA);
     caption(bot, deckHelp, 160, 13, AQUA);
     for (int j = 0; j < LEN(decks); j++) {

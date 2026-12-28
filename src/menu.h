@@ -302,8 +302,7 @@ static void toolInput(u32 k) {
   } else if (k & KEY_Y) {
     if (systemAvailable(M_CALC))
       menuTool = CALC;
-  } else if (((k & KEY_B) && recordPage != 2) ||
-             ((k & KEY_R) && recordPage != 0))
+  } else if (((k & KEY_B) && recordPage != 2) || (k & KEY_L))
     menuTool = 0;
   else if ((k & KEY_X) && recordPage &&
            (stage != WORLD || !systemAvailable(M_MAP)))

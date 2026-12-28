@@ -142,6 +142,19 @@ def replay(ds):
                 )
                 ds.shot().save(directory / f"s{index}.png")
                 if index == 37:
+                    # The book is available here. Capture unpressed keys,
+                    # the rightmost LCD cell and both file index pages.
+                    run(160, 1)
+                    ds.shot().save(directory / "calc.png")
+                    for digit in (1, 2, 3, 4, 5, 6, 7, 8, 9, 0):
+                        k = (digit - 1) % 10
+                        run(42, (27 + 31 * (k % 5), 109 + 31 * (k // 5)))
+                        ds.shot().save(directory / f"lcd{digit}.png")
+                    run(80, 1)
+                    run(100, 11)
+                    ds.shot().save(directory / "files.png")
+                    run(60, 7)
+                    ds.shot().save(directory / "files2.png")
                     return
             if not ds.hud:
                 ds.shot().save(directory / f"s{index}.png")
