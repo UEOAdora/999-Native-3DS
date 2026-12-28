@@ -489,11 +489,18 @@ int main(void) {
     note("gpu-error");
     return 2;
   }
-  // Azahar HLE implements the DSP in software and ignores the component
-  // contents.
-  static const u32 hle[4] = {0};
-  ndspUseComponent(hle, sizeof hle, 0xff, 0xff);
-  audio = R_SUCCEEDED(ndspInit());
+#ifdef CIA_BUILD
+  // Prefer libctru's normal component loader on a console.
+  Result dsp = ndspInit();
+  audio = R_SUCCEEDED(dsp);
+  if (!audio && R_DESCRIPTION(dsp) == RD_NOT_FOUND)
+#endif
+  {
+    // Azahar HLE ignores the component contents.
+    static const u32 hle[4] = {0};
+    ndspUseComponent(hle, sizeof hle, 0xff, 0xff);
+    audio = R_SUCCEEDED(ndspInit());
+  }
   if (audio) {
     buffer = linearAlloc(MAX_SPEECH * 2);
     if (!buffer)

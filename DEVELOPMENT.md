@@ -1,6 +1,10 @@
 # 999 Native 3DS · 双屏游玩版
 
-准备好本地环境并成功构建后，双击项目根目录的 `Play.cmd`，或在 Azahar 2127.1.1 直接打开 `local/999-Standalone.3dsx`。此文件自带全部只读资源，换电脑时只需要复制这一个游戏文件。新进度和设置保存在各自模拟器的 SD 卡里。使用 DSP HLE，当前只面向模拟器，不能当作实机安装包使用。
+准备好本地环境并成功构建后，双击项目根目录的 `Play.cmd`，或在 Azahar 2127.1.1 直接打开 `local/999-Standalone.3dsx`。此文件自带全部只读资源，换电脑时只需要复制这一个游戏文件。新进度和设置保存在各自模拟器的 SD 卡里。
+
+**CIA 实验版**　`./Build.ps1 -Cia` 使用正式版 ELF、SMDH 和静音横幅，按 `tools/native999.rsf` 生成自制应用，Title ID 为 `000400000F999A00`，安装前检查有无同 ID 应用。申请旧机型 80 MB、新机型 124 MB。只在 Azahar 验证过，实机内存、速度、SD 卡读取和声音仍待确认。CIA 优先使用 libctru 的 DSP 组件加载机制（包括 `sdmc:/3ds/dspfirm.cdc`），包内不含系统固件。找不到组件时提供 Azahar DSP HLE 所需的占位数据。
+
+内层 `standalone.romfs` 保留 3DSX 的所有资源偏移。外层 RomFS 只有一个 `data.bin`，启动时读取文件表获取基址。打包时优先硬链接内层卷，文件系统不支持时改为复制。安装包和已安装内容各约 3.3 GiB。模拟器可用独立便携目录运行 `azahar.exe -i local/999-Native.cia` 验证安装，启动后检查日志中的 `volume-ready` 和 `Native999 ready`。
 
 [选门后双屏对照](Campaign.html)　·　[序章双屏对照](Compare.html)　·　[倒计时试听与音画实测](Timing.html)
 

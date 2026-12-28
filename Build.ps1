@@ -1,5 +1,6 @@
 param(
  [switch]$Image,
+ [switch]$Cia,
  [switch]$JourneyRun,
  [switch]$CaptureRun,
  [switch]$TestRun,
@@ -23,6 +24,7 @@ $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
  $env:PYTHONUTF8=1
+ if($Cia){$Image=$true}
  if (!$Python) {
   $Python = if (Test-Path .venv/Scripts/python.exe) { (Resolve-Path .venv/Scripts/python.exe).Path }
             elseif (Test-Path local/python.txt) { (Get-Content -Raw local/python.txt).Trim() }
@@ -125,6 +127,10 @@ try {
  if($FullRun){$TestRun=$true}
  $flags=@(if($FullRun){'-DTEST_RUN';'-DFULL_RUN'}elseif($TestRun){'-DTEST_RUN'})
  if($Image){
+  if($Cia){
+   if($TestRun){throw "CIA uses the playable build only"}
+   $flags+="-DCIA_BUILD"
+  }
   & $Python tools/resident.py
   if($LASTEXITCODE){throw 'Media partition failed'}
   $flags+="-DIMAGE_BUILD"
@@ -162,7 +168,11 @@ if($LASTEXITCODE){throw 'link'}
  if($CaptureRun){$name="999-Capture.3dsx"}
  if($FaceRun){$name="999-Faces.3dsx"}
  if($MatrixRun){$name="999-Matrix.3dsx"}
- if($Image){
+ if($Cia){
+  & $Python tools/cia_pack.py
+  if($LASTEXITCODE){throw 'CIA assembly failed'}
+  $name='999-Native.cia'
+ }elseif($Image){
   if(!$TestRun){$name="999-Standalone.3dsx"}
   & $Python tools/image_pack.py --output "local/$name"
   if($LASTEXITCODE){throw "Image assembly failed"}

@@ -10,10 +10,18 @@ static struct {
   ImageEntry entries[IMAGE_BANKS];
 } volume;
 static Handle imageFile;
+#ifdef CIA_BUILD
+// makerom places the standalone volume inside the installed title's RomFS.
+static u64 imageBase;
+#endif
 static u32 *positions[IMAGE_BANKS];
 static int imageRead(u32 at, void *data, u32 size) {
   u32 got = 0;
-  return R_SUCCEEDED(FSFILE_Read(imageFile, &got, at, data, size)) &&
+  u64 offset = at;
+#ifdef CIA_BUILD
+  offset += imageBase;
+#endif
+  return R_SUCCEEDED(FSFILE_Read(imageFile, &got, offset, data, size)) &&
          got == size;
 }
 static int openVolume(void) {
@@ -23,8 +31,27 @@ static int openVolume(void) {
                                      fsMakePath(PATH_EMPTY, ""), path,
                                      FS_OPEN_READ, 0);
   u64 size = 0;
-  if (R_FAILED(r) || R_FAILED(FSFILE_GetSize(imageFile, &size)) ||
-      !imageRead(4096, &volume, sizeof volume) || volume.magic != 0x3953464E ||
+  if (R_SUCCEEDED(r))
+    r = FSFILE_GetSize(imageFile, &size);
+#ifdef CIA_BUILD
+  romfs_header hdr;
+  romfs_file file;
+  imageBase = 0;
+  if (R_SUCCEEDED(r)) {
+    if (!imageRead(0, &hdr, sizeof hdr) || hdr.headerSize != sizeof hdr ||
+        hdr.fileTableSize < sizeof file || hdr.fileDataOff > size ||
+        !imageRead(hdr.fileTableOff, &file, sizeof file) ||
+        file.dataOff > size - hdr.fileDataOff ||
+        file.dataSize > size - hdr.fileDataOff - file.dataOff) {
+      svcOutputDebugString("romfs-layout-error", 18);
+      return 0;
+    }
+    imageBase = hdr.fileDataOff + file.dataOff;
+    size = file.dataSize;
+  }
+#endif
+  if (R_FAILED(r) || !imageRead(4096, &volume, sizeof volume) ||
+      volume.magic != 0x3953464E ||
       volume.size != size || volume.version != 1 || volume.count != IMAGE_BANKS ||
       volume.entries[IMAGE_BANKS - 1].raw != MEDIA_SIZE) {
     char s[96];

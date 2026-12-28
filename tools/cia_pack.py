@@ -1,0 +1,66 @@
+"""Package a homebrew CIA with a private single-file RomFS staging area."""
+import os
+import shutil
+import tempfile
+import subprocess
+import wave
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from image_pack import build, cache, local, root, smdh
+from tiles import morton_order
+
+
+def metadata(work, banner):
+    (work / "icon.icn").write_bytes(smdh())
+    # Decode the upper screen from the imported DS title.
+    tiled = np.fromfile(local / "title.bin", "<u2").reshape(64, 32, 64)
+    pixels = tiled[:24, :, np.argsort(morton_order(8))]
+    pixels = pixels.reshape(24, 32, 8, 8).transpose(0, 2, 1, 3).reshape(192, 256)
+    rgb = np.stack([pixels >> 11 << 3, (pixels >> 5 & 63) << 2,
+                    (pixels & 31) << 3], axis=-1)
+    title = Image.fromarray(rgb.astype("u1"))
+    banner_image = Image.new("RGB", (256, 128))
+    banner_image.paste(title.resize((170, 128), Image.Resampling.LANCZOS), (43, 0))
+    banner_image.save(work / "banner.png")
+    with wave.open(str(work / "silent.wav"), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", ""))
+        audio.writeframes(bytes(8000))
+    subprocess.run([banner, "makebanner", "-i", "banner.png", "-a", "silent.wav",
+                    "-o", "banner.bnr"], cwd=work, check=True)
+
+
+def tool(name):
+    exe = shutil.which(name) or next((local / "cia").rglob(name + ".exe"), None)
+    if not exe:
+        raise FileNotFoundError(f"Install {name} in local/cia/ or on PATH")
+    return Path(exe).resolve()
+
+
+def main():
+    makerom, banner = tool("makerom"), tool("bannertool")
+    build()
+    with tempfile.TemporaryDirectory(dir=local) as tmp:
+        work = Path(tmp)
+        metadata(work, banner)
+        rom = work / "romfs"
+        rom.mkdir()
+        try:
+            os.link(cache, rom / "data.bin")
+        except OSError:
+            shutil.copyfile(cache, rom / "data.bin")
+        output = work / "native.cia"
+        subprocess.run([
+            makerom, "-f", "cia", "-target", "t", "-rsf", root / "tools/native999.rsf",
+            "-elf", local / "main.elf", "-icon", "icon.icn", "-banner", "banner.bnr",
+            "-DAPP_ROMFS=romfs", "-o", output, "-v"
+        ], cwd=work, check=True)
+        if not cache.stat().st_size < output.stat().st_size < 2**32:
+            raise ValueError("Unexpected CIA size")
+        output.replace(local / "999-Native.cia")
+
+
+if __name__ == "__main__":
+    main()

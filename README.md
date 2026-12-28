@@ -17,7 +17,9 @@
 
 ## 本地构建
 
-已测试 Windows x64、Python 3.12 和 Azahar 2127.1.1（DSP HLE）。目前生成面向 Azahar 的固定地址 3DSX，不能直接安装到实机。
+已测试 Windows x64、Python 3.12 和 Azahar 2127.1.1（DSP HLE）。默认单文件版为 3DSX，另可构建实验性 CIA。CIA 已在 Azahar 验证安装和启动，尚未在 3DS 实机验证。
+
+**可选 CIA 构建**　完成下方环境准备后，把 [makerom 0.19.0](https://github.com/3DSGuy/Project_CTR/releases/tag/makerom-v0.19.0) 和 [bannertool 1.2.3](https://github.com/carstene1ns/3ds-bannertool/releases/tag/1.2.3) 的可执行文件放在 `local/cia/` 或 PATH。使用 64 位工具，运行 `./Build.ps1 -Cia` 生成 `local/999-Native.cia`。在 Azahar 中使用「安装 CIA」，再从已安装的应用启动。该版本与正式 3DSX 共用同一张模拟 SD 卡上的存档和设置，切换前建议备份。不要分发生成包。
 
 1. 把本仓库和 [999-Nonary-Integrator](https://github.com/UEOAdora/999-Nonary-Integrator) 克隆到同一父目录。后者提供脚本解析、资源读取和语音对齐表。
 2. 同级新建 `NDS`，放入日版底本的 ACG 汉化镜像。版本必须匹配相邻项目 `resources.py` 的 `ROM_SHA`。同级 `ZETNG` 放入 PC 游戏目录，工具会按 `ze1_data.bin` 查找并校验资源。当前 3DS 构建只验证过这一组输入。
