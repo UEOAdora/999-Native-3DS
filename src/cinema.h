@@ -1,4 +1,5 @@
 #include <citro2d.h>
+#include "scene_texture.h"
 // Local SD acceleration is optional. The standalone 3DSX retains its MJPEG
 // films.
 static Handle movieFile;
@@ -185,18 +186,18 @@ static int readVideo(C3D_Tex *dest, int idx) {
                              prefetched == idx - 1 && openingCopy[idx]
                          ? video.data
                          : NULL;
-  video = *dest;
   prefetched = idx;
   u32 got = 0, bytes;
   if (!film && !hdShip) {
+    video = *dest;
     video.width = 256;
     video.height = 512;
+    video.size = video.width * video.height * 2;
     bytes = 256 * 384 * 2;
   } else {
-    video.fmt = GPU_ETC1;
+    video = sceneTexture(dest, dest->data);
     bytes = 1024 * 544 / 2;
   }
-  video.size = video.width * video.height * ((film || hdShip) ? 1 : 4) / 2;
   if (nativeVideo && reader.thread) {
     if (!stageVideo(video.data, idx, bytes)) {
       svcOutputDebugString("movie-error queue", 17);

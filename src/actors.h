@@ -180,10 +180,7 @@ static void drawStoryScene(C3D_Tex *tex, int lower, int id, int slot,
         continue;
       int index = j * nx + i;
       C3D_Tex *view = &surface[slot][index];
-      *view = *tex;
-      view->fmt = GPU_ETC1;
-      view->size = 1024 * 1024 / 2;
-      view->data = (u8 *)tex->data + index * SCENE_BYTES;
+      *view = sceneTexture(tex, (u8 *)tex->data + index * SCENE_BYTES);
       drawTint(view, x0 - tileX, y0 - tileY, x1 - x0, y1 - y0,
                shakeX - s + (x0 - baseX) * sx, shakeY - s + (y0 - baseY) * sy,
                (x1 - x0) * sx, (y1 - y0) * sy, opacity);

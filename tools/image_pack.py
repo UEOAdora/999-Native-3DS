@@ -108,6 +108,8 @@ def build():
 
 
 def smdh():
+    from legacy_pack import hd, master, LZ
+    from legacy_art import pack
     icon = bytearray(0x36C0)
     icon[:4] = b"SMDH"
     for i in range(16):
@@ -135,7 +137,9 @@ def smdh():
     k = 0x2040
     for side in (24, 48):
         p = np.arange(side) * 32 // side
-        raw = tiles(pixels[p[:, None], p], 8).tobytes()
+        scaled = (pack(master("launcher").resize((side,side),LZ))
+                  if hd else pixels[p[:, None], p])
+        raw = tiles(scaled, 8).tobytes()
         icon[k : k + len(raw)] = raw
         k += len(raw)
     return icon

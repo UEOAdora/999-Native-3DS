@@ -28,10 +28,10 @@ static void objectTitle(int index) {
     x += objectWidths[c];
   }
 }
-static void itemName(u16 *fb, int index, int x, int y, int color, int center) {
+static void itemName(u16 *fb, int index, int cx, int y, int color, int full) {
   RoomModel m = roomModels[index];
-  int n = center ? m.chars : low(12, m.chars);
-  dsString(fb, m.name, n, x - (center ? 6 * n : 0), y, color);
+  int n = full ? m.chars : low(12, m.chars);
+  dsString(fb, m.name, n, cx - 6 * n, y, color);
 }
 static void caption(u16 *fb, const u8 *src, int x, int y, int c) {
   int w = src[0] + 256 * src[1];
@@ -64,7 +64,8 @@ static void inspection(void) {
   int index = options[cur];
   box(bot, 0, 0, 320, 240, INK);
   itemName(bot, index, 160, 10, GOLD, 1);
-  outline(bot, 74, 30, 172, 172, SEA);
+  int width = inspectionWidth();
+  outline(bot, 158 - width / 2, 30, width + 4, ITEM_H + 4, SEA);
   campaignModel(index);
   caption(top, dragging ? rotateHelp : previewHelp, 200, 214, WHITE);
   caption(bot, zoomHelp, 53, 211, AQUA);

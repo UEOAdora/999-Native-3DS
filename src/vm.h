@@ -92,6 +92,7 @@ typedef struct {
 #include "game.h"
 typedef struct {
   int pos, size, faces, name, chars;
+  short qx, qy, qz, qw;
 } RoomModel;
 typedef struct {
   int y, role, text, count;

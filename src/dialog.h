@@ -141,9 +141,9 @@ static void historyDraw(void) {
     typeset(id, bot, 16, y, 284, 9, 0, 160,
             lines[id].novel == 1 ? WHITE : GOLD);
   }
-  label(521, 14, 211, historyPage < historyCount ? AQUA : SEA);
-  label(522, 129, 211, AQUA);
-  label(501, 264, 211, AQUA);
+  panelText(521, 53, 220, historyPage < historyCount ? AQUA : SEA);
+  panelText(522, 161, 220, AQUA);
+  panelText(501, 268, 220, AQUA);
 }
 static void textPage(void) {
   nextOffset = 0;

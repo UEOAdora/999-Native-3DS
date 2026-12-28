@@ -1,6 +1,6 @@
 #include <citro2d.h>
 static C3D_RenderTarget *screens[2];
-static C3D_Tex previous, titleTexture;
+static C3D_Tex previous;
 static int previousId = -1;
 static C3D_Tex backgrounds[2], uiTex[2], atlas;
 #define CLOCK_FIRST (LEN(sprites) + LEN(systemSprites))
@@ -14,6 +14,8 @@ static Sprite getSprite(int i) {
 static int textureId[2] = {-1, -1}, iconX[NUM_SPRITES], iconY[NUM_SPRITES];
 #define SHADE 2
 #include "morton.h"
+static void draw(C3D_Tex *, int, int, int, int, float, float, float, float);
+#include "hud_texture.h"
 // Draw into the mapped PICA texture after the previous GPU frame has finished.
 // No linear-to-Morton conversion of both full screens for each revealed glyph.
 static inline u16 packedUI(int c) {
@@ -34,6 +36,7 @@ enum { LCD_PAGE = -10, INDEX_PAGE = -11 };
 static int toolPage, toolRows, toolTabs[6];
 static char lcdText[2][20];
 static void beginUI(void) {
+  hudVisible = 0;
   toolPage = toolRows = 0;
   // gspWaitForVBlank already paces the outer loop. An additional FrameSync
   // here would drop every other refresh during fades and hold each streamed
@@ -50,12 +53,6 @@ static bool setup(void) {
   if (!C3D_Init(C3D_DEFAULT_CMDBUF_SIZE) || !C2D_Init(512))
     return false;
   C2D_Prepare();
-  if (!C3D_TexInit(&titleTexture, 256, 512, GPU_RGB565))
-    return false;
-  memcpy(titleTexture.data, titlePixels, 256 * 512 * 2);
-  C3D_TexSetFilter(&titleTexture, GPU_LINEAR, GPU_LINEAR);
-  C3D_TexSetWrap(&titleTexture, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
-  C3D_TexFlush(&titleTexture);
   for (int i = 0; i < 2; i++) {
     screens[i] = C2D_CreateScreenTarget(i ? GFX_BOTTOM : GFX_TOP, GFX_LEFT);
     if (!screens[i] || !C3D_TexInit(&backgrounds[i], 1024, 1024, GPU_RGB565) ||
@@ -104,6 +101,10 @@ static bool setup(void) {
   C3D_TexFlush(&atlas);
   if (C3D_TexInit(&previous, 1024, 1024, GPU_RGB565))
     C3D_TexSetFilter(&previous, GPU_LINEAR, GPU_LINEAR);
+  if (C3D_TexInit(&hudTex, 256, 256, GPU_RGBA4)) {
+    memset(hudTex.data, 0, 256 * 256 * sizeof(u16));
+    C3D_TexSetFilter(&hudTex, GPU_LINEAR, GPU_LINEAR);
+  }
   return true;
 }
 // A scene is reusable until one of its own visible overlays changes.
@@ -197,6 +198,39 @@ static void cabinClues(u16 *dst, int id, u32 mask) {
             cluePixels[d.offset + y * d.w + x];
   }
 }
+// The 2x DS screens are smaller than the PC scene buffers. Reuse their
+// storage and use a 512-pixel stride without allocating another GPU texture.
+static C3D_Tex dsPage[2];
+static int dsScale[2];
+static void loadPage(int slot, u32 pos, const u16 *original, int tiled) {
+  C3D_Tex *view = dsPage + slot;
+  *view = backgrounds[slot];
+  int scale = bankRead(7, pos, view->data, 512 * 384 * 2) ? 2 : 1;
+  dsScale[slot] = scale;
+  view->width = view->height = 256 * scale;
+  view->size = view->width * view->height * 2;
+  C3D_TexSetWrap(view, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
+  u16 *dst = view->data;
+  if (scale == 1) {
+    if (tiled)
+      memcpy(dst, original, 256 * 192 * 2);
+    else
+      for (int y = 0; y < 192; y++)
+        for (int x = 0; x < 256; x++)
+          dst[morton(x, y, 256)] = original[y * 256 + x];
+  }
+  // Extend the bottom edge for linear filtering at high internal resolutions.
+  int h = 192 * scale, w = view->width;
+  for (int x = 0; x < w; x++)
+    dst[morton(x, h, w)] = dst[morton(x, h - 1, w)];
+  GSPGPU_FlushDataCache(dst, w * (h + 8) * 2);
+}
+static int mapIndex(int id) {
+  for (int j = 0; j < LEN(roomMaps); j++)
+    if (roomMaps[j] == id)
+      return j;
+  return -1;
+}
 static void loadScene(int slot, int id) {
   if (id < 0)
     return;
@@ -236,10 +270,10 @@ static void loadScene(int slot, int id) {
     return;
   }
   const u8 *src = artAt(id) + 4;
-  if (*artAt(id) == 'M') {
-    for (int y = 0; y < 192; y++)
-      for (int x = 0; x < 256; x++)
-        dst[morton(x, y, 1024)] = ((const u16 *)src)[y * 256 + x];
+  int map = mapIndex(id);
+  if (map >= 0) {
+    loadPage(slot, mapsHD[map], (const u16 *)src, 0);
+    return;
   } else if (*artAt(id) == 'P') {
     // Four 4x4 blocks form a PICA tile. Each already contains a byte
     // offset into the shared RGB565 palette and Morton-ordered selectors.
@@ -276,7 +310,7 @@ static void loadScene(int slot, int id) {
     }
   }
   cabinClues(dst, id, mask);
-  GSPGPU_FlushDataCache(dst, (*artAt(id) == 'M' ? 192 : 544) * 1024 * 2);
+  GSPGPU_FlushDataCache(dst, 544 * 1024 * 2);
 }
 static void drawTint(C3D_Tex *tex, int x, int y, int w, int h, float dx,
                      float dy, float dw, float dh, C2D_ImageTint *tint) {
@@ -311,9 +345,7 @@ static void drawFilm(int isPan) {
   if (isPan) {
     Clip part = panTiles[panStart + panDir * panStep];
     textureId[0] = -1;
-    video = backgrounds[0];
-    video.fmt = GPU_ETC1;
-    video.size = 1024 * 1024 / 2;
+    video = sceneTexture(backgrounds, backgrounds[0].data);
     if (!readArt(video.data, part.pos, part.n))
       return;
     GSPGPU_FlushDataCache(video.data, part.n);
@@ -406,13 +438,18 @@ static void present(int t, int b) {
     C3D_FrameDrawOn(screens[i]);
     C2D_SceneSize(240, w, true);
     if (mode == TITLE && !chartOpen()) {
+      if (textureId[i] != -20 - i) {
+        loadPage(i, titleHD[i], titlePixels + i * 256 * 192, 1);
+        textureId[i] = -20 - i;
+      }
+      int scale = dsScale[i];
       if (i)
-        draw(&titleTexture, 0, 192, 256, 192, 0, 0, 320, 240);
+        draw(dsPage + i, 0, 0, 256 * scale, 192 * scale, 0, 0, 320, 240);
       else {
         // Only the outer door jambs extend onto the wider 3DS display.
-        draw(&titleTexture, 0, 0, 8, 192, 0, 0, 50, 240);
-        draw(&titleTexture, 8, 0, 240, 192, 50, 0, 300, 240);
-        draw(&titleTexture, 248, 0, 8, 192, 350, 0, 50, 240);
+        draw(dsPage, 0, 0, 8 * scale, 192 * scale, 0, 0, 50, 240);
+        draw(dsPage, 8 * scale, 0, 240 * scale, 192 * scale, 50, 0, 300, 240);
+        draw(dsPage, 248 * scale, 0, 8 * scale, 192 * scale, 350, 0, 50, 240);
         u32 dark = C2D_Color32(0, 4, 11, 248), clear = C2D_Color32(0, 4, 11, 0);
         C2D_DrawRectangle(0, 0, 0, 65, 240, dark, clear, dark, clear);
         C2D_DrawRectangle(335, 0, 0, 65, 240, clear, dark, clear, dark);
@@ -425,7 +462,7 @@ static void present(int t, int b) {
       draw(tex, 0, 0, 768, 576, 0, 0, 320, 240);
       for (int j = 0; j < toolRows; j++) {
         int tab = toolTabs[j];
-        draw(tex, tab % 2 * 512, 580 + tab / 2 * 68, 510, 60,
+        draw(tex, tab % 3 * 342, 580 + tab / 3 * 46, 340, 40,
              54, 42 + 27 * j, 212, 25);
       }
       if (toolPage == LCD_PAGE)
@@ -489,8 +526,8 @@ static void present(int t, int b) {
                i ? 181 : 227);
       } else if ((i ? b : t) >= SCENE_BANK)
         drawStoryScene(tex, i, i ? b : t, i, NULL);
-      else if (!i && mapOpen)
-        draw(tex, 0, 0, 256, 192, 40, 0, 320, 240);
+      else if (!i && mapIndex(t) >= 0)
+        draw(dsPage, 0, 0, 256 * dsScale[0], 192 * dsScale[0], 40, 0, 320, 240);
       else if (i && (mode == DIAL || mode == CARD))
         draw(tex, 0, 0, 960, 544, 0, 29, 320, 181);
       else {
@@ -552,6 +589,8 @@ static void present(int t, int b) {
         if (mask >> j & 1)
           icon(27, 199 + 12 * n++, 66, 10, 10);
     }
+    if (i && hudVisible)
+      drawHudSprites();
     draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
     if (i && mode == BAG && combining >= 0) {
       icon(37 + combining, 84, 84, 52, 52);

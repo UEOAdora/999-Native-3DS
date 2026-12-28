@@ -352,8 +352,8 @@ static void worldInput(u32 k) {
       if (k & KEY_Y) {
         previewItem = !!banks[7];
         if (previewItem) {
-          yaw = -12;
-          pitch = 8;
+          // Angles are offsets from the original inspection pose.
+          yaw = pitch = 0;
           previewZoom = 0;
         } else {
           world.inspect = 1;
@@ -467,7 +467,7 @@ static void worldDraw(int *t, int *b) {
       RoomItem i = roomItems[options[j]];
       if (j == cur)
         outline(bot, x, y, 149, 26, GOLD);
-      itemName(bot, options[j], x + 3, y + 7,
+      itemName(bot, options[j], x + 75, y + 7,
                i.key == world.hand     ? GOLD
                : i.key == selectedPair ? AQUA
                                        : WHITE,

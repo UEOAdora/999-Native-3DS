@@ -184,6 +184,12 @@ static void transfer(Save *s, int loading) {
   FIELD(sp);
   FIELD(base);
   FIELD(shade);
+  // The save schema stores the shade, but no timer. A checkpoint during
+  // fade-in (including offline VM snapshots) must settle at the target shade.
+  if (!loading)
+    for (int i = 0; i < 2; i++)
+      if (fade[i])
+        cursor[i - 2] = fadeGoal[i];
   FIELD(group);
   // Append only. Earlier A01 files have zeroes in this unused space.
   FIELD(historyCount);
@@ -417,6 +423,13 @@ static int restoreLoaded(int first) {
     stopChannel(i);
   replayNode = -1;
   transfer(&latest, 1);
+  // Legacy imports of A01e pages 60-61 skipped the 60-frame dual-screen
+  // fade-in. These five lines share one lit shot. Leave intentional black
+  // screens before the door opens and on the following cut untouched.
+  if (stage == STAIRS && mode == TALK && line >= STAIRS_LINE + 11 &&
+      line < STAIRS_LINE + 16 && picture >= SCENE_BANK && picture == secondary &&
+      shade[0] == -255 && shade[1] == -255)
+    shade[0] = shade[1] = 0;
   if (stage == WORLD) {
     restoreDecks();
     restoreEndings();

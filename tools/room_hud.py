@@ -1,9 +1,12 @@
 """Rebuild the investigation HUD from local DS OBJ captures and item tiles."""
 
+import csv
 import json
 import struct
 
 import numpy as np
+import legacy_pack
+from legacy_art import pack
 from PIL import Image
 
 from data import rom, root, script, story
@@ -61,15 +64,28 @@ def verify(step, layer):
     assert np.all((layer == 0) | ((layer & 0x7fff) == rgb)), step
 
 
-def scale(layer):
+def scale(layer, key, source, rows, unique=None):
     # Premultiplied resampling prevents black fringes at transparent edges.
     rgb = np.stack([((layer >> s) & 31) for s in (0, 5, 10)], axis=-1)
     rgba = np.empty((*layer.shape, 4), "u1")
     rgba[..., :3] = (rgb << 3) | (rgb >> 2)
     rgba[..., 3] = (layer != 0) * 255
     h, w = layer.shape
-    im = Image.fromarray(rgba).resize((round(w * 1.25), round(h * 1.25)), Image.Resampling.LANCZOS)
-    r, g, b, a = (np.asarray(im, dtype=np.uint16) >> 4).transpose(2, 0, 1)
+    raw = Image.fromarray(rgba)
+    sharp = Image.fromarray(scale3x(rgba))
+    if not legacy_pack.hd:
+        large, method = sharp, "Scale3x"
+    elif unique is None:
+        from icon_layers import hud
+        large, method = hud(key,raw), "ImageGen · 按钮"
+    else:
+        from icon_layers import icon
+        large, method = icon(int(key[5:]),source.split(" / ")[1],unique,sharp)
+    name = key + ".png"
+    raw.save(local / "legacy" / "hud" / "source" / name)
+    large.save(local / "legacy" / "hud" / "3x" / name)
+    rows.append((name, source, w, h, *large.size, method))
+    r, g, b, a = (np.asarray(large, dtype=np.uint16) >> 4).transpose(2, 0, 1)
     return ((r << 12) | (g << 8) | (b << 4) | a).astype("<u2")
 
 
@@ -78,11 +94,12 @@ def lower(path):
         return np.array(im, dtype=np.uint16)[192:]
 
 
-def enlarge(rgb):
+def scale3x(rgb):
     # Scale3x joins diagonals only where adjoining original colours agree.
     # Blend in a Lanczos reconstruction for the brushed metal and paper grain.
     h, w = rgb.shape[:2]
-    p = np.pad(rgb.astype(np.uint32) @ [65536, 256, 1], 1, mode="edge")
+    shifts = np.arange(rgb.shape[-1]-1, -1, -1, dtype=np.uint32) * 8
+    p = np.pad(rgb.astype(np.uint32) @ (1 << shifts), 1, mode="edge")
     a, b, c, d, e, f, g, k, i = (
         p[y:y+h, x:x+w] for y in range(3) for x in range(3)
     )
@@ -96,13 +113,18 @@ def enlarge(rgb):
             (k == f, f),
         )
     ]).reshape(3, 3, h, w).transpose(2, 0, 3, 1).reshape(h*3, w*3)
-    sharp = (out[..., None] >> [16, 8, 0]) & 255
+    return ((out[..., None] >> shifts) & 255).astype("u1")
+
+
+def enlarge(rgb):
+    h, w = rgb.shape[:2]
+    sharp = scale3x(rgb).astype(np.uint16)
     soft = Image.fromarray(rgb.astype("u1")).resize((w*3, h*3), Image.Resampling.LANCZOS)
     r, g, b = ((sharp + np.asarray(soft)) // 2).transpose(2, 0, 1)
     return (((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)).astype("<u2")
 
 
-def tools_art():
+def tools_art(rows):
     from tiles import tiles as swizzle
 
     calc, files, last = (lower(cache / (n + ".png")) for n in ("calc", "files", "files2"))
@@ -119,23 +141,54 @@ def tools_art():
     directory = files.copy()
     directory[31:165, 20:242] = last[143:165, 20:242][np.arange(134) % 22]
     directory[173:188, 110:144] = files[173:188, 70:104]
-    sheet = np.zeros((992, 1024), "<u2")
-    sheet[:576, :768] = enlarge(directory[:192])
-    for n in range(12):
+    originals = []
+    for n in range(11):
         page = files if n < 6 else last
         y = (34, 55, 77, 99, 121, 143)[n % 6]
         tab = page[y:y+20, 43:213].copy()
-        if n == 11:
-            tab = files[34:54, 43:213].copy()
-            tab[1:18, 6:158] = tab[1:18, 157:158]
         assert tab[5, 157, 2] > 200
-        # The 510-pixel strips use two columns, six rows.
-        x, y = 512 * (n % 2), 580 + 68 * (n // 2)
-        sheet[y:y+60, x:x+510] = enlarge(tab)
-    return swizzle(enlarge(lcd), 8), swizzle(sheet, 8)
+        originals.append(tab)
+    blank = originals[0].copy()
+    blank[1:18,6:158] = blank[1:18,157:158]
+    book, buttons, strips = legacy_pack.utility(directory,calc,blank)
+    sheet = np.zeros((992, 1024), "<u2")
+    sheet[:576,:768] = pack(book)
+    keypad = enlarge(lcd)
+    keypad[:576,:768] = pack(buttons)
+    # Three columns of nine 2x tabs. Separate rows prevent filtered bleed.
+    for n,strip in enumerate(strips):
+        x,y = 342*(n%3),580+46*(n//3)
+        sheet[y:y+40,x:x+340] = pack(strip)
+    def record(name,src,dst):
+        path=local/"legacy"/"hud"
+        src=Image.fromarray(src.astype("u1"))
+        src.save(path/"source"/name)
+        dst.save(path/"3x"/name)
+        rows.append((name,"NDS ACG / "+name.split(".")[0],*src.size,*dst.size,
+                     ("ImageGen · " if legacy_pack.hd else "")+"独立排字"))
+    for i,page in enumerate([files,last]):
+        preview=book.copy()
+        for j,s in enumerate(strips[6*i:min(11,6*i+6)]):
+            preview.paste(s.resize((509,60),Image.Resampling.LANCZOS),(130,101+65*j))
+        record(f"files-{i+1}.png",page,preview)
+    record("calculator.png",calc,buttons)
+    for i,label in enumerate(legacy_pack.TAB_NAMES):
+        record(f"tab-{i:02d}-{label}.png",originals[i],strips[i])
+    if legacy_pack.hd:
+        icon=Image.open(legacy_pack.work/"input"/"launcher.png").convert("RGB")
+        icon=icon.resize((32,32),Image.Resampling.NEAREST)
+        icon.save(local/"legacy/hud/source/launcher.png")
+        legacy_pack.master("launcher").resize((48,48),legacy_pack.LZ).save(
+            local/"legacy/hud/3x/launcher.png")
+        rows.append(("launcher.png","NDS ACG / 启动图标",32,32,48,48,"ImageGen · SMDH"))
+    return swizzle(keypad,8), swizzle(sheet,8)
 
 
 def build():
+    artdir = local / "legacy" / "hud"
+    for part in ("source", "3x", "detail"):
+        (artdir / part).mkdir(exist_ok=True, parents=True)
+    rows = []
     empty, held, book = (sprites(n) for n in (2, 4, 37))
     first = [story.d(t) for t in script("a01")[2] if t.startswith(b"^")]
     assert len(first) == 9
@@ -147,7 +200,7 @@ def build():
 
     def put(name, pixels):
         assert pixels.any(), name
-        out = scale(pixels)
+        out = scale(pixels, name, "NDS ACG / HUD", rows)
         header.append(f"#define HUD_{name} {len(data)//2}, {out.shape[1]}, {out.shape[0]}")
         data.extend(out.tobytes())
 
@@ -158,7 +211,7 @@ def build():
     assert 350 < mask.sum() < 650
     r, g, b = (shown >> 3).transpose(2, 0, 1)
     put("MENU", np.where(mask, 0x8000 | r | (g << 5) | (b << 10), 0))
-    lcd, sheet = tools_art()
+    lcd, sheet = tools_art(rows)
     (local / "tool-pages.bin").write_bytes(lcd.tobytes() + sheet.tobytes())
     put("ITEM_OFF", empty[4:20, 4:60])
     put("ITEM", held[4:20, 4:60])
@@ -172,8 +225,17 @@ def build():
     names = first + [db["tokens"][i[1]] for i in db["items"]]
     header.append(f"#define HUD_ITEMS {len(data)//2}")
     header.append(f"#define HUD_COUNT {len(names)}")
-    for name in names:
-        data.extend(scale(item(name)).tobytes())
+    distinct = {}
+    for i, name in enumerate(names):
+        pixels = item(name)
+        unique = distinct.setdefault(pixels.tobytes(),len(distinct))
+        data.extend(scale(pixels, f"icon-{i:03d}", "NDS ACG / " + name[1:], rows, unique).tobytes())
+    if legacy_pack.hd:
+        assert len(distinct)==129 and len(names)==141
+    with (artdir / "inventory.csv").open("w", newline="", encoding="utf-8-sig") as stream:
+        csv.writer(stream).writerows([
+            ["file","source","width","height","new_width","new_height","processing"], *rows
+        ])
     (local / "room-hud.bin").write_bytes(data)
     (local / "room_hud.h").write_text("\n".join(header) + "\n", encoding="ascii")
     print("Verified DS room HUD and", len(names), "item slots")

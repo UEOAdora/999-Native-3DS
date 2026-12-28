@@ -148,16 +148,41 @@ static void box(u16 *fb, int x, int y, int w, int h, int color) {
     }
   }
 }
-static void label(int id, int x, int y, int color) {
-  const u8 *p = artAt(id >= 720   ? A11B_LABELS + (id - 720) * 800
+static const u8 *labelMask(int id) {
+  return artAt(id >= 720   ? A11B_LABELS + (id - 720) * 800
                        : id >= 710 ? HALL_LABELS + (id - 710) * 800
                        : id >= 700 ? STAIRS_LABELS + (id - 700) * 800
                        : id >= 500 ? EXTRA_LABELS + (id - 500) * 800
                                    : UI_BASE + id * 800);
+}
+static void label(int id, int x, int y, int color) {
+  const u8 *p = labelMask(id);
   for (int j = 0; j < 20; j++)
-    for (int i = 0; i < (bot == top ? 400 : 320) - x; i++)
+    for (int i = 0; i < 320 && i + x < (bot == top ? 400 : 320); i++)
       if (p[j * 40 + i / 8] & (1u << (i % 8)))
         pixel(bot, i + x, y + j, color);
+}
+// The pre-rendered 320x20 masks have variable bearings. Centre their visible
+// strokes, including short names, rather than assuming four-character text.
+static void panelText(int id, int cx, int cy, int color) {
+  const u8 *p = labelMask(id);
+  int left = 320, right = -1, first = 20, last = -1;
+  for (int j = 0; j < 20; j++)
+    for (int b = 0; b < 40; b++) {
+      unsigned bits = p[j * 40 + b];
+      if (!bits)
+        continue;
+      int x = b * 8 + __builtin_ctz(bits), end = b * 8 + 31 - __builtin_clz(bits);
+      if (x < left)
+        left = x;
+      if (end > right)
+        right = end;
+      if (j < first)
+        first = j;
+      last = j;
+    }
+  if (right >= 0)
+    label(id, cx - (left + right + 1) / 2, cy - (first + last + 1) / 2, color);
 }
 #include "save.h"
 static void checkpoint(void) {
@@ -171,6 +196,7 @@ static void checkpoint(void) {
 }
 #include "options.h"
 #include "screen.h"
+#include "room_items.h"
 static void resetTitle(void) {
   for (int i = 1; i < LEN(ch); i++)
     stopChannel(i);
@@ -250,9 +276,19 @@ static void button(u32 k) {
     nextGlyph = osGetTime() + textStep();
     return;
   }
+  // KEY_UP/DOWN include the circle pad. Reserve only the physical cross
+  // while investigating, leaving dialogue, list and puzzle controls alone.
+  int inRoom = !bagOpen && !mapOpen && (mode == LOOK || mode == EXPLORE);
+  if (inRoom && (k & KEY_DUP)) {
+    usingPad = 0;
+    if (cycleRoomItem())
+      cue(S_SE_SYS_CLICK, 80, 0);
+    return;
+  }
   if (!bagOpen && !mapOpen &&
       (mode == TALK || mode == CHOOSE || mode == LOOK || mode == EXPLORE) &&
-      ((k & KEY_ZL) || (mode == TALK && (k & KEY_DOWN)) ||
+      ((k & KEY_ZL) || (inRoom && (k & KEY_DDOWN)) ||
+       (mode == TALK && (k & KEY_DOWN)) ||
        (mode == CHOOSE && (k & KEY_X)))) {
     menuOpen = 1;
     systemRow = M_SAVE;

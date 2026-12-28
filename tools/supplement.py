@@ -12,6 +12,7 @@ from cinema import blocks
 from clue_art import MEMO, acg_model, add_clues
 from data import rom, script, story
 from extra import parse_model
+from legacy_art import add_legacy
 from PIL import Image, ImageDraw, ImageFont
 from scene_bank import add_sequences
 from world_assets import local, open_pc, sd
@@ -104,11 +105,27 @@ def layouts(name):
     return entries, priorities
 
 
+def inspection_data():
+    labels, poses = {}, {}
+    item_data = rom.getFileByName("etc/item.dat")
+    for _, start, end, text in strings("item"):
+        for i in range(start, end, 32):
+            key = story.d(text(i))
+            labels[key] = text(i + 8)
+            # The last four fx32 values are the starting quaternion (x,y,z,w).
+            q = struct.unpack_from("<4i", item_data, i + 16)
+            if abs(sum(v*v for v in q) - 4096**2) > 4 * 4096:
+                raise ValueError(f"Bad inspection pose at {i} for {key}")
+            poses[key] = q
+    return labels, poses
+
+
 def build():
+    import os
     db = json.loads((local / "campaign.json").read_text(encoding="utf8"))
     tokens = db["tokens"]
     movies = json.loads((local / "cinematics.json").read_text())
-    out = []
+    out = ["// local-art " + os.getenv("NATIVE999_HD", "none")]
 
     def macro(k, v):
         out.append(f"#define {k} {v}")
@@ -158,10 +175,7 @@ def build():
             runs.append(chars[k])
         return pos, len(runs) - pos
 
-    labels = {}
-    for room, start, end, text in strings("item"):
-        for i in range(start, end, 32):
-            labels[story.d(text(i))] = text(i + 8)
+    labels, poses = inspection_data()
     staff = []
     rolls = []
     for key, start, end, text in strings("staff"):
@@ -207,9 +221,10 @@ def build():
         raw = get("/item/" + name + ".b3d")
         tex, mesh, faces = acg_model(name, raw) if name == MEMO else parse_model(raw)
         models.append(
-            (put(tex + mesh), len(tex) + len(mesh), faces, *glyphtext(labels[item]))
+            (put(tex + mesh), len(tex) + len(mesh), faces, *glyphtext(labels[item]), *poses[item])
         )
     table("RoomModel", "roomModels", models)
+    macro("INSPECTION_POSE_COUNT", len(models))
     macro("MODEL_BYTES", max(r[1] for r in models))
     common = script("common")[0]
 
@@ -412,7 +427,8 @@ def build():
     guides = [
         [
             "调查",
-            "轻触物件，或用方向键选择后按 A。",
+            "轻触物件，或用摇杆选择后按 A。",
+            "十字键上切换手持道具，下打开菜单。",
             "点两侧箭头转身，按 B 离开近景。",
             "L 道具    R 文件    X 地图    Y 计算器",
             "START 存档    SELECT 流程图",
@@ -454,9 +470,9 @@ def build():
     for j, g in enumerate(guides):
         for i, title in enumerate(g):
             tag(f"handbook{j}_{i}", title)
-    out.append("static const unsigned char *const handbook[][6]={")
+    out.append("static const unsigned char *const handbook[][7]={")
     for j, g in enumerate(guides):
-        assert len(g) < 6
+        assert len(g) < 7
         out.append("{" + ",".join(f"handbook{j}_{i}" for i in range(len(g))) + "},")
     out.append("};")
     for k, v in {
@@ -470,6 +486,8 @@ def build():
         tag(k, v)
     macro("CLUE_MEMO", tokens.index("^" + MEMO))
     add_clues(get, picture, put, table)
+    # Append last so previous scene IDs (including wipes) are still valid.
+    add_legacy(get, db, put, table, macro)
     fh.close()
     crc = zlib.crc32(bank[16:])
     tag = zlib.crc32("\n".join(out).encode(), crc)

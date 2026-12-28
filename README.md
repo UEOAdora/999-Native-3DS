@@ -6,12 +6,14 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text and Japanese voices. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
+[Beta 0.4 更新日志](CHANGELOG.md#beta-04) · 修正剧情背景缺失、密室转场花屏相关的纹理参数，以及立体画册的初始视角。实机花屏仍待反馈设备复测。
+
 ## 游玩与进度
 
 - 上屏显示角色和对白，下屏显示旁白、调查场景与触摸操作。开场倒计时、船体爆炸、剧情影片和片尾会完整播放，按键和触屏都不能提前结束。回到对白后，仍可点按补齐文字或进入下一句。
 - 按 **SELECT** 打开分支地图。只可跳转到已到达的节点，确认跳转前会记录当前位置。通过「特别 → 跳转前」可以返回。
 - 按 **START** 存取进度。提供 12 个手动栏和 4 个轮换自动栏。模拟 SD 卡保存进度与设置，请另行备份。无法直接导入 NDS 存档。
-- 按 **上** 查看对话记录，按 **Y** 重听配音。剧情中按 **下** 打开菜单。调查时左下角显示手持道具，按 **ZL** 打开菜单。用 **L** 看道具、**R** 看文件、**X** 看房间地图、**Y** 打开计算器。
+- 按 **上** 查看对话记录，按 **Y** 重听配音。剧情中按 **下** 打开菜单。密室调查时按 **十字键上** 循环切换左下角的手持道具，按 **十字键下** 或 **ZL** 打开菜单。可用摇杆选中物件后按 **A** 调查，也可直接触摸。用 **L** 看道具、**R** 看文件、**X** 看房间地图、**Y** 打开计算器。
 
 已用自动路线验证六个结局，流程图覆盖 63 个节点。部分角色动作、机关界面、图片、音效及构图有差异，尚未逐句核完配音或按正常阅读速度通关全部路线。建议分栏保存。
 
@@ -52,7 +54,23 @@ py -3.12 -m venv .venv
 .\Play.cmd
 ```
 
-后续仅改运行时代码时可用 `./Build.ps1 -Image` 复用缓存。构建脚本也接受 `-Python` 和 `-Zig` 指定工具路径。单文件版约 3.26 GiB，内含个人本地导入的资源，请勿提交至 Git。
+后续仅改运行时代码时可用 `./Build.ps1 -Image` 复用缓存。构建脚本也接受 `-Python` 和 `-Zig` 指定工具路径。单文件版约 3.29 GiB，内含个人本地导入的资源，请勿提交至 Git。
+
+### 可选的本地超分
+
+普通构建使用 Lanczos 放大标题、船舱地图和道具模型贴图。支持 Vulkan 的 Windows 电脑可以在上面的 Python 环境中安装可选依赖，再启用 Real-ESRGAN。推理只发生在构建时，3DS 运行时按需读取贴图。两种打包格式都可使用同一份缓存。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install realesrgan-ncnn-py==2.0.0
+.\Build.ps1 -Image -SuperResolution
+.\Build.ps1 -Cia -SuperResolution
+```
+
+打开 `local/legacy/index.html` 可对照原图、增强图和来源，含解谜剧透。可单独运行 `tools/art_catalog.py` 重建图册。手写纸条保留汉化笔迹，照片背面按原线索重新排字。调查按钮和手持图标采用 Scale3x 与透明边缘处理，按原触控区域绘制。全尺寸 PC 背景与人物立绘沿用原资源。所有生成图像、索引和镜像仅供本地使用。取消超分并重建全部资源可运行 `./Build.ps1 -Image -Reimport`。
+
+已有本地审定图稿的开发环境可以使用 `-Illustrated`，搭配 `-Image` 或 `-Cia`。这个选项会校验 `local/legacy-gen/checked.json` 中的图稿，重新排印文件目录和计算器，并把汉化版的字迹、图案和立体模型投影合成到道具图标上。普通构建无需这组本地图稿。使用 `python tools/check_legacy_pack.py` 检查已生成的独立版和图集。
+
+后续密室的道具检查沿用 NDS 汉化版各道具的初始朝向。按 Y 查看，方向键或拖动旋转，按 X 放大，再次打开恢复原始角度。部分图形需要换角度观察。首间密室保留针对汉化纸条与照片调整过的阅读视角。主机端可编译 `tools/test_item_view.c`（包含路径为 `local`），以 `native999-exhibits.bin` 的路径为唯一参数运行视角回归测试。
 
 ## 测试与反馈
 

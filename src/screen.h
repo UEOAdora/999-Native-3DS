@@ -48,14 +48,14 @@ static void rotateItem(int x, int y) {
 static void bagDraw(void) {
   panel(0, 0, 79, 34);
   glyph(bot, 0x4005, 9, 11, WHITE);
-  label(501, 33, 6, WHITE);
+  panelText(501, 48, 17, WHITE);
   panel(241, 0, 79, 34);
   glyph(bot, 0x4006, 250, 11, WHITE);
-  label(502, 274, 6, nin ? WHITE : SEA);
+  panelText(502, 289, 17, nin ? WHITE : SEA);
   if (nin > 1) {
     panel(114, 0, 92, 31);
     glyph(bot, 0x4007, 128, 9, WHITE);
-    label(pairReady ? LABEL_EXECUTE : 503, 154, 4,
+    panelText(pairReady ? LABEL_EXECUTE : 503, 168, 16,
           combining >= 0 ? GOLD : AQUA);
   }
   for (int j = 0; j < nin; j++) {
@@ -68,7 +68,7 @@ static void bagDraw(void) {
   }
   if (!nin) {
     panel(79, 101, 162, 40);
-    label(24, 118, 109, WHITE);
+    panelText(24, 160, 121, WHITE);
     return;
   }
   if (combining < 0)
@@ -76,19 +76,19 @@ static void bagDraw(void) {
   else {
     panel(78, 78, 64, 64);
     panel(178, 78, 64, 64);
-    label(539, 155, 99, WHITE);
+    panelText(539, 160, 110, WHITE);
     if (!pairReady)
-      label(506, 183, 100, AQUA);
+      panelText(506, 210, 110, AQUA);
   }
   panel(49, 201, 158, 37);
-  label(pairReady        ? LABEL_EXECUTE + 1
+  panelText(pairReady        ? LABEL_EXECUTE + 1
         : bagError       ? 51
         : combining >= 0 ? 507
                          : 14 + inventory[cur],
-        combining >= 0 ? 65 : 81, 208, bagError ? GOLD : WHITE);
+        128, 219, bagError ? GOLD : WHITE);
   if (held[hand] && combining < 0) {
     panel(209, 201, 62, 37);
-    label(504, 224, 208, AQUA);
+    panelText(504, 240, 219, AQUA);
   }
 }
 static int option(int j) {
@@ -349,7 +349,7 @@ static void render(void) {
     }
     if (question == 3 && !menuOpen && doorRecorded) {
       panel(92, 185, 136, 29);
-      label(727, 111, 189, AQUA);
+      panelText(727, 160, 199, AQUA);
     }
     break;
   }
@@ -360,16 +360,16 @@ static void render(void) {
   case GUIDE:
     t = roomMaps[mapDir];
     panel(96, 8, 128, 32);
-    label(LABEL_EXECUTE + 3, 130, 13, GOLD);
+    panelText(LABEL_EXECUTE + 3, 160, 24, GOLD);
     panel(59, 199, 202, 34);
-    label(LABEL_EXECUTE + 2, 84, 205, WHITE);
+    panelText(LABEL_EXECUTE + 2, 160, 216, WHITE);
     break;
   case LOOK:
     if (mapOpen)
       t = roomMaps[mapDir];
     if (usingPad) {
       panel(83, 0, 150, 26);
-      label(LABEL_BASE + options[cur], 94, 1, GOLD);
+      panelText(LABEL_BASE + options[cur], 158, 13, GOLD);
     }
     break;
   case INTERLUDE: {
@@ -412,9 +412,9 @@ static void render(void) {
         readDocument(filePage - 1);
     } else {
       panel(39, 88, 242, 48);
-      label(41, 116, 98, WHITE);
+      panelText(41, 160, 112, WHITE);
       panel(99, 209, 121, 31);
-      label(32, 130, 213, WHITE);
+      panelText(32, 159, 224, WHITE);
     }
     break;
   case BAG:
@@ -431,11 +431,11 @@ static void render(void) {
     else
       box(bot, 9 + 46 * (cur % 3), 104 + 66 * (cur / 3), 36, 2, GOLD);
     panel(0, 210, 105, 30);
-    label(32, 24, 211, WHITE);
+    panelText(32, 52, 225, WHITE);
     panel(106, 210, 98, 30);
-    label(43, 140, 211, WHITE);
+    panelText(43, 155, 225, WHITE);
     panel(205, 210, 115, 30);
-    label(42, 248, 211, AQUA);
+    panelText(42, 262, 225, AQUA);
     if (!wrong)
       label(mode == DIAL ? 45 : 53, 154, 1, AQUA);
     break;
@@ -460,11 +460,11 @@ static void render(void) {
       if (secondary >= 0)
         b = secondary;
       panel(33, 58, 254, 36);
-      label(stage == A11B ? 720 : 721, 111, 66, GOLD);
+      panelText(stage == A11B ? 720 : 721, 160, 76, GOLD);
       panel(33, 99, 254, 36);
       menuLabel(UI_HOME, 160, 117, WHITE);
       panel(33, 140, 254, 36);
-      label(723, 111, 148, AQUA);
+      panelText(723, 160, 158, AQUA);
       break;
     }
     // Missing resources and interpreter failures must leave a way back.
@@ -483,7 +483,7 @@ static void render(void) {
   if ((mode == TALK || mode == CHOOSE) && !menuOpen && !saveMenu &&
       !historyPage && !bagOpen && !mapOpen && !settingsOpen && !homePrompt &&
       film < 0 && panStart < 0)
-    roomSprite(0, 220, HUD_MENU);
+    roomSprite(H_ITEM, 0, 220, HUD_MENU);
   if (bagOpen)
     bagDraw();
   if (historyPage)
@@ -496,7 +496,7 @@ static void render(void) {
     drawSlots();
   else if (noticeFrames) {
     panel(56, 85, 208, 50);
-    label(saveNotice, saveNotice >= 720 ? 102 : 123, 98, WHITE);
+    panelText(saveNotice, 160, 110, WHITE);
   }
 #ifdef CAPTURE_RUN
   if (tapFrames && film < 0 && panStart < 0) {

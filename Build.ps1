@@ -17,13 +17,23 @@ param(
  [switch]$ResumeDoorTest,
  [switch]$Alternate,
  [switch]$Reimport,
+ [switch]$SuperResolution,
+ [switch]$Illustrated,
  [string]$Python,
  [string]$Zig
 )
 $ErrorActionPreference='Stop'
+$oldHD = $env:NATIVE999_HD
 Push-Location $PSScriptRoot
 try {
  $env:PYTHONUTF8=1
+ $env:NATIVE999_HD = $null
+ $hdTag = 'none'
+ if ($Illustrated) {
+  $SuperResolution = $true
+  $hdTag = (Get-FileHash -LiteralPath local/legacy-gen/checked.json).Hash.ToLowerInvariant()
+  $env:NATIVE999_HD = $hdTag
+ }
  if($Cia){$Image=$true}
  if (!$Python) {
   $Python = if (Test-Path .venv/Scripts/python.exe) { (Resolve-Path .venv/Scripts/python.exe).Path }
@@ -66,7 +76,19 @@ try {
    if($LASTEXITCODE){throw "Campaign movie import failed"}
    $import=$true
  }
+ if($Reimport -or !(Test-Path local/title.bin) -or !(Test-Path local/title-button.bin)){
+  & $Python tools/reference.py --title
+  if($LASTEXITCODE){throw 'NDS title import failed'}
+ }
  if($import -or !(Test-Path local/supplement.h) -or !(Test-Path "$sd/native999-exhibits.bin") -or
+   !(Select-String -Quiet -SimpleMatch '#define LEGACY_SR' -Path local/supplement.h) -or
+   !(Select-String -Quiet -SimpleMatch '#define INSPECTION_POSE_COUNT' -Path local/supplement.h) -or
+   !(Select-String -Quiet -SimpleMatch "// local-art $hdTag" -Path local/supplement.h) -or
+   (Get-Item tools/legacy_pack.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
+   (Get-Item tools/ds_item.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
+   ($SuperResolution -and !(Select-String -Quiet -SimpleMatch '#define LEGACY_SR 1' -Path local/supplement.h)) -or
+   (Get-Item local/title.bin).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
+   (Get-Item tools/legacy_art.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
    (Get-Item tools/world_assets.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
    (Get-Item tools/extra.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
    (Get-Item tools/clue_art.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
@@ -75,8 +97,12 @@ try {
    (Get-Item tools/supplement.py).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
    (Get-Item local/campaign.json).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime -or
    (Get-Item local/cinematics.json).LastWriteTime -gt (Get-Item local/supplement.h).LastWriteTime) {
-   & $Python tools/supplement.py
-   if($LASTEXITCODE){throw "Campaign presentation import failed"}
+   $oldSR = $env:NATIVE999_SR
+   try {
+    if($SuperResolution){$env:NATIVE999_SR='1'}
+    & $Python tools/supplement.py
+    if($LASTEXITCODE){throw "Campaign presentation import failed"}
+   } finally { $env:NATIVE999_SR=$oldSR }
  }
  $video = "$sd/native999-a01-video.bin"
  $currentVideo = $false
@@ -90,10 +116,6 @@ try {
  if($import -or !$currentVideo){
   & $Python tools/cinema.py
   if($LASTEXITCODE){throw 'Video cache build failed'}
- }
- if($Reimport -or !(Test-Path local/title.bin) -or !(Test-Path local/title-button.bin)){
-  & $Python tools/reference.py --title
-  if($LASTEXITCODE){throw 'NDS title import failed'}
  }
  if(!(Test-Path local/reference/ds5786.png) -or !(Test-Path local/reference/dsHistory.png)){
   & $Python tools/reference.py
@@ -111,6 +133,10 @@ try {
  }
  & $Python tools/room_hud.py
  if($LASTEXITCODE){throw 'NDS investigation HUD import failed'}
+ if($SuperResolution){
+  & $Python tools/art_catalog.py
+  if($LASTEXITCODE){throw 'Local texture comparison failed'}
+ }
  & $Python tools/menu_assets.py
  if($LASTEXITCODE){throw 'Menu font build failed'}
  if($FaceRun){$StairsRun=$true}
@@ -178,4 +204,4 @@ if($LASTEXITCODE){throw 'link'}
   if($LASTEXITCODE){throw "Image assembly failed"}
  }else{Copy-Item local/999.3dsx "local/$name" -Force}
  Get-Item "local/$name" | Select-Object FullName,Length
-}finally{ Pop-Location }
+}finally{ $env:NATIVE999_HD=$oldHD; Pop-Location }

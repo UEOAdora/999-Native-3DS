@@ -22,6 +22,9 @@ def metadata(work, banner):
     rgb = np.stack([pixels >> 11 << 3, (pixels >> 5 & 63) << 2,
                     (pixels & 31) << 3], axis=-1)
     title = Image.fromarray(rgb.astype("u1"))
+    if os.environ.get("NATIVE999_HD"):
+        with Image.open(local / "legacy/2x/title-0.png") as screen:
+            title = screen.convert("RGB")
     banner_image = Image.new("RGB", (256, 128))
     banner_image.paste(title.resize((170, 128), Image.Resampling.LANCZOS), (43, 0))
     banner_image.save(work / "banner.png")

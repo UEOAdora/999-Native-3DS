@@ -138,24 +138,10 @@ static void directoryDraw(int cabin, int cursor, int count) {
     if (i >= count)
       break;
     int index = cabin ? i : fileIndex(i);
-    int tab = cabin ? index : index < LEN(handbook) ? index + 1 : CABIN_DOCS;
+    _Static_assert(LEN(records) == 15, "ACG record title order");
+    int tab = cabin ? index : index + 1;
     toolTabs[toolRows++] = tab;
     int y = 42 + 27 * row;
-    if (tab == CABIN_DOCS) {
-      const u16 *title = (const u16 *)artAt(recordTitles[index - LEN(handbook)]);
-      int len = 0;
-      while (len < 21 && title[len])
-        len++;
-      // Fit the original 12px characters inside the index tab.
-      for (int j = 0; j < len; j++) {
-        const Glyph *g = glyphs + title[j];
-        int w = low(12, 198 / len);
-        for (int v = 0; v < 11; v++)
-          for (int u = 0; u < w; u++)
-            if ((g->row[v] >> (u * 12 / w)) & 1)
-              pixel(bot, 61 + j*w + u, y + 7 + v, INK);
-      }
-    }
     if (i == cursor) {
       for (int j = 0; j < 9; j++)
         box(bot, 33+j, y+5+j/2, 1, 14-j, WHITE);
