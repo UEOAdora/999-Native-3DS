@@ -10,6 +10,7 @@ param(
  [switch]$WorldRun,
  [switch]$ReplayRun,
  [switch]$CampaignRun,
+ [switch]$MatrixRun,
  [switch]$ResumeDoorTest,
  [switch]$Alternate,
  [switch]$Reimport,
@@ -102,6 +103,7 @@ try {
  & $Python tools/menu_assets.py
  if($LASTEXITCODE){throw 'Menu font build failed'}
  if($StairsRun -and $HallRun){throw "Select one start point"}
+ if($MatrixRun){$CampaignRun=$true}
  if($ReplayRun -or $CampaignRun){$WorldRun=$true}
  if($WorldRun){$TestRun=$true}
  if($HallRun -or $Alternate){$TestRun=$true}
@@ -120,6 +122,7 @@ try {
  if($StoryCinemaRun){$flags+="-DSTORY_CINEMA_RUN"}
  if($CinemaRun){$flags+='-DCINEMA_RUN'}
  if($CampaignRun){$flags+="-DCAMPAIGN_RUN"}
+ if($MatrixRun){$flags+="-DMATRIX_RUN"}
  if($ReplayRun){$flags+="-DREPLAY_RUN"}
  if($WorldRun){$flags+="-DWORLD_RUN"; if($ResumeDoorTest){$flags+="-DRESUME_DOOR_TEST"}}
  if($HallRun){$flags+= '-DHALL_RUN'}
@@ -143,6 +146,7 @@ if($LASTEXITCODE){throw 'link'}
  & $Python tools/pack.py
  if($LASTEXITCODE){throw 'Package failed'}
  $name=if($JourneyRun){"999-Journey.3dsx"}elseif($CampaignRun){'999-Campaign.3dsx'}elseif($StoryCinemaRun){'999-StoryCinema.3dsx'}elseif($ReplayRun){'999-Replay.3dsx'}elseif($WorldRun){if($Alternate){'999-World5.3dsx'}else{'999-World4.3dsx'}}elseif($CinemaRun){'999-Cinema.3dsx'}elseif($HallRun -and $FullRun){'999-Hall-FullRun.3dsx'}elseif($HallRun){'999-Hall-Test.3dsx'}elseif($StairsRun){'999-Stairs-FullRun.3dsx'}elseif($FullRun){'999-A01-FullRun.3dsx'}elseif($TestRun){'999-A01-Automated.3dsx'}else{'999-A01.3dsx'}
+ if($MatrixRun){$name="999-Matrix.3dsx"}
  if($Image){
   if(!$TestRun){$name="999-Standalone.3dsx"}
   & $Python tools/image_pack.py --output "local/$name"

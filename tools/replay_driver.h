@@ -2,7 +2,16 @@ static int storyChoices, door, coverage[LEN(nodes)], verifySave;
 static int pages, stopAtWard = 1, branch, third = -1, visits[LEN(questions)];
 static void advance(void) {
   for (int i = 0; i < 20000; i++) {
-#ifdef CAMPAIGN_RUN
+#ifdef MATRIX_RUN
+    film = -1;
+    startFilm = 0;
+    stageTick(1);
+    for (int j = 0; j < 2; j++)
+      if (fade[j]) {
+        fade[j] = 0;
+        shade[j] = fadeGoal[j];
+      }
+#elif defined(CAMPAIGN_RUN)
     campaignVisit();
 #endif
     if (verifySave && mode != PLAY)
@@ -83,7 +92,7 @@ static int apply(int cmd) {
   }
   if (mode != EXPLORE)
     return 0;
-#ifdef CAMPAIGN_RUN
+#if defined(CAMPAIGN_RUN) && !defined(MATRIX_RUN)
   if (cmd < 0 || cmd >= 50000)
     return campaignItem(cmd);
 #endif
@@ -146,7 +155,7 @@ static int go(const int *list, int count) {
   }
   return world.room != before;
 }
-static int completeRoute(int first, int second, int last, int story) {
+static int routeFromDoor(int first, int second, int last, int story) {
   lastNode = replayNode = -1;
   pages = 0;
   door = first;
@@ -156,7 +165,6 @@ static int completeRoute(int first, int second, int last, int story) {
   storyChoices = story;
   memset(visits, 0, sizeof visits);
   pendingDoorSave = 0;
-  startHall();
   advance();
   assert(mode == EXPLORE && world.room == (first ? EP_B11 : EP_A11));
   if (first) {
@@ -179,4 +187,8 @@ static int completeRoute(int first, int second, int last, int story) {
   if (verifySave)
     assert(known[endNodes[end]] && earned[end]);
   return world.id;
+}
+static int completeRoute(int first, int second, int last, int story) {
+  startHall();
+  return routeFromDoor(first, second, last, story);
 }

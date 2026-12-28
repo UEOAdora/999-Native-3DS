@@ -465,6 +465,9 @@ static void button(u32 k) {
 #include "test.h"
 #ifdef CAMPAIGN_RUN
 #include "test_campaign.h"
+#ifdef MATRIX_RUN
+#include "test_matrix.h"
+#endif
 #endif
 #endif
 int main(void) {
@@ -511,7 +514,9 @@ int main(void) {
   epoch = osGetTime();
   timing('I', movieFile != 0, audio, 0, 0);
 #endif
-#ifdef CAMPAIGN_RUN
+#ifdef MATRIX_RUN
+  matrixQA();
+#elif defined(CAMPAIGN_RUN)
   campaignQA();
 #endif
   u64 tickClock = osGetTime() * 60;
