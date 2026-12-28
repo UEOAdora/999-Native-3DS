@@ -31,20 +31,21 @@ static int openingTime(int frame) {
 static int filmRate, filmCount, streaming, startFilm;
 static u64 filmStart;
 static C3D_Tex video;
-// SD reads can occupy more than one display interval in Azahar.
-// Keep a small pipeline of independent reads. Workers only write to RAM.
-// The render thread owns both textures and consumes the slots in order.
-enum { FRAME_BYTES = 1024 * 544 / 2 };
+// One sequential reader decodes the next pair while the renderer consumes
+// the current pair. Only the renderer touches GPU textures.
+enum { FRAME_BYTES = 1024 * 544 / 2, VIDEO_BATCH = 2 };
 typedef struct {
   Thread thread;
   Handle file;
   LightEvent request, ready;
   int pending, ok;
   u32 pos, size;
-  u8 *pixels;
+  u8 *front, *back, *scratch;
 } FilmRead;
-static FilmRead queue[4];
-static int readers;
+static FilmRead reader;
+#ifdef TEST_RUN
+static int videoReads, videoFrames;
+#endif
 static void filmWorker(void *arg) {
   FilmRead *q = arg;
   for (;;) {
@@ -52,63 +53,66 @@ static void filmWorker(void *arg) {
     if (!q->size)
       return;
 #ifdef IMAGE_BUILD
-    q->ok =
-        frameRead(q->file, q->pos, q->pixels, q->size, q->pixels + FRAME_BYTES);
+    q->ok = frameRead(q->file, q->pos, q->back, q->size, q->scratch);
 #else
     u32 got = 0;
-    q->ok = R_SUCCEEDED(assetRead(q->file, &got, q->pos, q->pixels, q->size)) &&
+    q->ok = R_SUCCEEDED(assetRead(q->file, &got, q->pos, q->back, q->size)) &&
             got == q->size;
 #endif
     LightEvent_Signal(&q->ready);
   }
 }
 static void drainFilm(void) {
-  for (int i = 0; i < readers; i++) {
-    FilmRead *q = queue + i;
-    if (q->pending)
-      LightEvent_Wait(&q->ready);
-    q->pending = 0;
-  }
+  if (reader.pending)
+    LightEvent_Wait(&reader.ready);
+  reader.pending = 0;
 }
 static void closeCinema(void) {
   drainFilm();
-  for (int i = 0; i < readers; i++) {
-    FilmRead *q = queue + i;
-    q->size = 0;
-    LightEvent_Signal(&q->request);
-    threadJoin(q->thread, U64_MAX);
-    threadFree(q->thread);
-    free(q->pixels);
+  if (reader.thread) {
+    reader.size = 0;
+    LightEvent_Signal(&reader.request);
+    threadJoin(reader.thread, U64_MAX);
+    threadFree(reader.thread);
   }
+  free(reader.front);
+  free(reader.back);
+  free(reader.scratch);
   if (movieFile)
     assetClose(movieFile);
 }
-static void queueFrame(int idx, u32 size) {
-  if (idx >= filmCount)
+static void queueFrames(int idx, u32 size) {
+  int count = filmCount - idx;
+  if (count <= 0)
     return;
-  FilmRead *q = &queue[idx % readers];
-  q->file = filmSource();
-  q->pos = videoBase() + idx * size;
-  q->size = size;
-  q->pending = 1;
-  LightEvent_Signal(&q->request);
+  reader.file = filmSource();
+  reader.pos = videoBase() + idx * size;
+  reader.size = (count < VIDEO_BATCH ? count : VIDEO_BATCH) * size;
+#ifdef TEST_RUN
+  videoReads++;
+  videoFrames += reader.size / size;
+#endif
+  reader.pending = 1;
+  LightEvent_Signal(&reader.request);
 }
 static int stageVideo(void *dest, int idx, u32 size) {
   if (idx == 0) {
     drainFilm();
-    for (int i = 0; i < readers; i++)
-      queueFrame(i, size);
+    queueFrames(0, size);
   }
-  FilmRead *q = &queue[idx % readers];
-  if (!q->pending || q->file != filmSource() ||
-      q->pos != videoBase() + idx * size)
-    return 0;
-  LightEvent_Wait(&q->ready);
-  q->pending = 0;
-  if (!q->ok)
-    return 0;
-  memcpy(dest, q->pixels, size);
-  queueFrame(idx + readers, size);
+  if (idx % VIDEO_BATCH == 0) {
+    if (!reader.pending || reader.file != filmSource() ||
+        reader.pos != videoBase() + idx * size)
+      return 0;
+    drainFilm();
+    if (!reader.ok)
+      return 0;
+    u8 *old = reader.front;
+    reader.front = reader.back;
+    reader.back = old;
+    queueFrames(idx + VIDEO_BATCH, size);
+  }
+  memcpy(dest, reader.front + (idx % VIDEO_BATCH) * size, size);
   return 1;
 }
 static void openCinema(void) {
@@ -148,25 +152,29 @@ static void openCinema(void) {
     svcOutputDebugString("movie-cache-invalid", 19);
   }
   if (nativeVideo) {
-    for (; readers < LEN(queue); readers++) {
-      FilmRead *q = queue + readers;
+    reader.front = malloc(VIDEO_BATCH * FRAME_BYTES);
+    reader.back = malloc(VIDEO_BATCH * FRAME_BYTES);
 #ifdef IMAGE_BUILD
-      q->pixels = malloc(2 * FRAME_BYTES);
-#else
-      q->pixels = malloc(FRAME_BYTES);
+    reader.scratch = malloc(VIDEO_BATCH * FRAME_BYTES);
 #endif
-      if (!q->pixels)
-        break;
-      LightEvent_Init(&q->request, RESET_ONESHOT);
-      LightEvent_Init(&q->ready, RESET_ONESHOT);
-      q->thread = threadCreate(filmWorker, q, 8192, 0x30, -2, false);
-      if (!q->thread) {
-        free(q->pixels);
-        break;
-      }
+    int allocated = reader.front && reader.back;
+#ifdef IMAGE_BUILD
+    allocated = allocated && reader.scratch;
+#endif
+    if (allocated) {
+      LightEvent_Init(&reader.request, RESET_ONESHOT);
+      LightEvent_Init(&reader.ready, RESET_ONESHOT);
+      reader.thread = threadCreate(filmWorker, &reader, 8192, 0x30, -2, false);
+    }
+    if (!reader.thread) {
+      free(reader.front);
+      free(reader.back);
+      free(reader.scratch);
+      reader = (FilmRead){0};
     }
     char msg[48];
-    int length = snprintf(msg, sizeof msg, "movie-readers=%d", readers);
+    int length = snprintf(msg, sizeof msg, "movie-readers=%d batch=%d",
+                          reader.thread != NULL, reader.thread ? VIDEO_BATCH : 1);
     svcOutputDebugString(msg, length);
   }
 }
@@ -189,7 +197,7 @@ static int readVideo(C3D_Tex *dest, int idx) {
     bytes = 1024 * 544 / 2;
   }
   video.size = video.width * video.height * ((film || hdShip) ? 1 : 4) / 2;
-  if (nativeVideo && readers) {
+  if (nativeVideo && reader.thread) {
     if (!stageVideo(video.data, idx, bytes)) {
       svcOutputDebugString("movie-error queue", 17);
       film = -1;

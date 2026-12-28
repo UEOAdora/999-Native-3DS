@@ -21,22 +21,28 @@ enum { BGM_BLOCK = 12000, BGM_SLOTS = 4 };
 static ndspWaveBuf music[BGM_SLOTS];
 static int head, musicOffset, musicUnderruns;
 static Track song;
-static void submitBlock(int slot) {
-  ndspWaveBuf *w = &music[slot];
-  memset(w, 0, sizeof *w);
+// Prime adjacent DSP slots with a single sample read up to the loop point.
+// The DSP still consumes independent half-second buffers.
+static void submitBlocks(int slot, int count) {
   s16 *dst = (s16 *)ch[1].wave.data_pcm16 + slot * BGM_BLOCK;
-  for (int done = 0; done < BGM_BLOCK;) {
+  int samples = count * BGM_BLOCK;
+  for (int done = 0; done < samples;) {
     int n = song.n - musicOffset;
-    if (n > BGM_BLOCK - done)
-      n = BGM_BLOCK - done;
-    readSamples(dst + done, song.pos, musicOffset, n * 2);
+    if (n > samples - done)
+      n = samples - done;
+    if (!readSamples(dst + done, song.pos, musicOffset, n * 2))
+      memset(dst + done, 0, n * 2);
     musicOffset = (musicOffset + n) % song.n;
     done += n;
   }
-  DSP_FlushDataCache(dst, BGM_BLOCK * 2);
-  w->data_pcm16 = dst;
-  w->nsamples = BGM_BLOCK;
-  ndspChnWaveBufAdd(1, w);
+  DSP_FlushDataCache(dst, samples * 2);
+  for (int i = 0; i < count; i++) {
+    ndspWaveBuf *w = &music[slot + i];
+    memset(w, 0, sizeof *w);
+    w->data_pcm16 = dst + i * BGM_BLOCK;
+    w->nsamples = BGM_BLOCK;
+    ndspChnWaveBufAdd(1, w);
+  }
 }
 static void pumpMusic(void) {
   if (!ch[1].id)
@@ -44,7 +50,7 @@ static void pumpMusic(void) {
   if (music[(head + BGM_SLOTS - 1) % BGM_SLOTS].status == NDSP_WBUF_DONE)
     musicUnderruns++;
   for (int n = 0; n < BGM_SLOTS && music[head].status == NDSP_WBUF_DONE; n++) {
-    submitBlock(head);
+    submitBlocks(head, 1);
     head = (head + 1) % BGM_SLOTS;
   }
 }
@@ -127,8 +133,7 @@ static void queueTrack(int i, Track t, int volume, int duration) {
   if (i == 1) {
     head = musicOffset = 0;
     song = t;
-    for (int slot = 0; slot < BGM_SLOTS; slot++)
-      submitBlock(slot);
+    submitBlocks(0, BGM_SLOTS);
   } else
     ndspChnWaveBufAdd(i, &p->wave);
 }

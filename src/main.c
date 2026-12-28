@@ -654,6 +654,12 @@ int main(void) {
              (!audio || !channel(-1)))) {
           timing('E', film, filmFrame, skip, elapsed);
 #ifdef TEST_RUN
+          if (nativeVideo && reader.thread) {
+            char stats[80];
+            snprintf(stats, sizeof stats, "video-io frames=%d reads=%d",
+                     videoFrames, videoReads);
+            note(stats);
+          }
           if (stage >= HALL) {
             char message[120];
             snprintf(message, sizeof message,

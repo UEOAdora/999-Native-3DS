@@ -102,6 +102,15 @@ assert b"Native999 hall-save-ok" in log and b"Native999 hall-save-failed" not in
 assert b"Native999 entered-hall" in log
 assert all(b"-failed" not in msg for msg in t)
 assert b"Native999 hall-end underruns=0 dropped=0" in log
+if b"movie-readers=1 batch=2" in log:
+    frames_before = reads_before = 0
+    batches = re.findall(rb"video-io frames=(\d+) reads=(\d+)", log)
+    assert batches
+    for total_frames, total_reads in batches:
+        count = int(total_frames) - frames_before
+        assert count > 0 and int(total_reads) - reads_before == (count + 1) // 2
+        frames_before, reads_before = int(total_frames), int(total_reads)
+    print("Video frames and read requests", frames_before, reads_before)
 assert not any(word in log for word in (b"sd-write-failed", b"story-read-error"))
 played = re.findall(rb"hall-film id=(\d+) frames=(\d+)/(\d+) skip=(\d+) ms=(\d+)", log)
 assert [int(entry[0]) for entry in played] == [5, 6, 7] * 2

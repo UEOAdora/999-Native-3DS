@@ -72,19 +72,32 @@ static Result assetRead(Handle f, u32 *got, u32 at, void *dst, u32 bytes) {
   *got = bytes;
   return 0;
 }
-static int frameRead(Handle f, u32 at, void *dst, u32 size, void *scratch) {
-  if (!f || f > IMAGE_BANKS || size != IMAGE_FRAME)
+// Each entry in the index is a physical offset. Adjacent frames share
+// one read, but each LZ4 block still has its own exact decode boundary.
+static int frameRead(Handle f, u32 at, u8 *dst, u32 size, u8 *scratch) {
+  if (!f || f > IMAGE_BANKS || !size || size % IMAGE_FRAME)
     return 0;
   ImageEntry e = volume.entries[f - 1];
-  if (at < e.raw || at >= e.size || (at - e.raw) % size)
+  if (at < e.raw || at >= e.size || size > e.size - at ||
+      (at - e.raw) % IMAGE_FRAME)
     return 0;
-  u32 i = (at - e.raw) / size;
-  u32 *p = positions[f - 1];
-  u32 n = p[i + 1] - p[i];
-  if (n == size)
-    return imageRead(p[i], dst, size);
-  return imageRead(p[i], scratch, n) &&
-         LZ4_decompress_safe(scratch, dst, n, size) == (int)size;
+  u32 first = (at - e.raw) / IMAGE_FRAME, count = size / IMAGE_FRAME;
+  const u32 *p = positions[f - 1] + first;
+  u32 bytes = p[count] - p[0];
+  if (bytes == size)
+    return imageRead(p[0], dst, size);
+  if (bytes > size || !imageRead(p[0], scratch, bytes))
+    return 0;
+  for (u32 i = 0; i < count; i++, dst += IMAGE_FRAME) {
+    const u8 *src = scratch + (p[i] - p[0]);
+    u32 n = p[i + 1] - p[i];
+    if (n == IMAGE_FRAME)
+      memcpy(dst, src, n);
+    else if (LZ4_decompress_safe((const char *)src, (char *)dst, n,
+                                 IMAGE_FRAME) != IMAGE_FRAME)
+      return 0;
+  }
+  return 1;
 }
 #else
 static Result assetOpen(Handle *f, int index, const char *name) {
