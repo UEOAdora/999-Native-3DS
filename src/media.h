@@ -30,6 +30,17 @@ static void submitBlocks(int slot, int count) {
     int n = song.n - musicOffset;
     if (n > samples - done)
       n = samples - done;
+#ifdef IMAGE_BUILD
+    if (song.id == -2) {
+      if (n && !imageRead(volume.size + musicOffset * 2, dst + done, n * 2))
+        memset(dst + done, 0, n * 2);
+      if (musicOffset + n == song.n) {
+        memset(dst + done + n, 0, (samples - done - n) * 2);
+        musicOffset = song.n;
+        break;
+      }
+    } else
+#endif
     if (!readSamples(dst + done, song.pos, musicOffset, n * 2))
       memset(dst + done, 0, n * 2);
     musicOffset = (musicOffset + n) % song.n;

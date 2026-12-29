@@ -185,6 +185,9 @@ static void checkpoint(void) {
 #include "options.h"
 #include "screen.h"
 #include "room_items.h"
+#ifdef IMAGE_BUILD
+#include "attract.h"
+#endif
 static void resetTitle(void) {
   for (int i = 1; i < LEN(ch); i++)
     stopChannel(i);
@@ -540,8 +543,8 @@ int main(void) {
   worldReady = 0;
 #endif
   scanNodes();
-  setupTitle();
   loadOptions();
+  setupTitle();
   note("ready");
 #ifdef TEST_RUN
   capture.data_pcm16 = samples;
@@ -572,6 +575,14 @@ int main(void) {
 #endif
     hidScanInput();
     u32 k = hidKeysDown();
+#ifdef IMAGE_BUILD
+    if (titleIdle(&k)) {
+      tickClock = osGetTime() * 60;
+      gspWaitForVBlank();
+      frameNo++;
+      continue;
+    }
+#endif
     if (noticeFrames && !--noticeFrames)
       dirty = 1;
 #ifdef TEST_RUN

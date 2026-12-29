@@ -25,9 +25,9 @@ static void glyphRow(u16 *fb, const u16 *str, int x, int y, int count) {
     int tx = x + CELL * k;
     if (tx + CELL > 390) {
       tx = x + CELL * (k - (390-x)/CELL);
-      dsLetter(fb, glyphs + str[k], tx, y+LEADING, GOLD);
+      dsLetter(fb, storyFont[str[k]], tx, y+LEADING, GOLD);
     } else
-      dsLetter(fb, glyphs + str[k], tx, y, count == 28 ? GOLD : WHITE);
+      dsLetter(fb, storyFont[str[k]], tx, y, count == 28 ? GOLD : WHITE);
   }
 }
 #include "calc.h"

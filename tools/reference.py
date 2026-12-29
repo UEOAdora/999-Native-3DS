@@ -10,6 +10,7 @@ from data import base, root
 from PIL import Image
 
 motion = "--motion" in sys.argv
+attract = "--attract" in sys.argv
 hud = "--hud" in sys.argv
 door = 4 if "--door4" in sys.argv or hud else 5 if "--door5" in sys.argv else 0
 stairs = bool(door) or "--stairs" in sys.argv
@@ -28,7 +29,7 @@ refs = []
 frame = None
 fmt = 0
 # Start door replays on a fresh save without touching local/base.dsv.
-if door or motion or "--title" in sys.argv:
+if door or motion or attract or "--title" in sys.argv:
     scratch = tempfile.TemporaryDirectory(
         dir=root / "local", ignore_cleanup_errors=True
     )
@@ -78,7 +79,7 @@ def vid(buf, w, h, pitch):
 
 
 def batch(buf, n):
-    if not door and not motion and (full_route or 3200 <= t < 4900):
+    if attract or (not door and not motion and (full_route or 3200 <= t < 4900)):
         audio.extend(c.string_at(buf, 4 * n))
     return n
 
@@ -117,7 +118,7 @@ if door:
 if hud:
     cache = root / "local" / "roomHUD"
 cache.mkdir(exist_ok=True)
-dest = Path(tempfile.mkdtemp(dir=cache))
+dest = Path(scratch.name) if attract else Path(tempfile.mkdtemp(dir=cache))
 rom = dest / "base.nds"
 shutil.copyfile(base, rom)
 file = os.path.abspath(rom)
@@ -146,6 +147,18 @@ def shot():
 
     return im
 
+
+if attract:
+    from title_demo import capture
+
+    try:
+        capture(sys.modules[__name__], root / "local")
+    finally:
+        d.retro_unload_game()
+        d.retro_deinit()
+        os.chdir(root)
+        scratch.cleanup()
+    sys.exit(0)
 
 if "--title" in sys.argv:
     # Obtain both original title layers without the overlaid Start sprite.

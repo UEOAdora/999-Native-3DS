@@ -153,15 +153,32 @@ def smdh():
     return icon
 
 
+def write_volume(out):
+    # Keep all ten original banks at their original offsets. Only the outer
+    # RomFS file length grows. The cached volume is never modified.
+    demo = local / "title-demo.bin"
+    size_line = f"#define DEMO_SIZE {demo.stat().st_size}u"
+    if size_line not in (local / "title_demo.h").read_text("ascii").splitlines():
+        raise ValueError("Rebuild title-demo.bin and title_demo.h together")
+    total = cache.stat().st_size + demo.stat().st_size
+    if total >= 2**32:
+        raise ValueError("Volume too large")
+    with cache.open("rb") as f, demo.open("rb") as movie:
+        out.write(rom_header(total))
+        f.seek(start)
+        shutil.copyfileobj(f, out, 8 << 20)
+        shutil.copyfileobj(movie, out, 8 << 20)
+
+
 def package(exe, target):
     data = exe.read_bytes()
     assert data[:6] == b"3DSX\x20\x00"
     icon = smdh()
     sid = len(data) + 12
     off = (sid + len(icon) + 4095) & ~4095
-    assert off + cache.stat().st_size < 2**32
+    assert off + cache.stat().st_size + (local / "title-demo.bin").stat().st_size < 2**32
     tmp = target.with_suffix(".partial")
-    with tmp.open("wb") as out, cache.open("rb") as f:
+    with tmp.open("wb") as out:
         out.write(
             data[:4]
             + b"\x2c\x00"
@@ -171,7 +188,7 @@ def package(exe, target):
         )
         out.write(icon)
         out.write(bytes(off - out.tell()))
-        shutil.copyfileobj(f, out, 8 << 20)
+        write_volume(out)
     tmp.replace(target)
     print(target, target.stat().st_size, flush=True)
 
@@ -186,10 +203,21 @@ def verify(target):
         assert (magic, version, total, amount) == (
             0x3953464E,
             1,
-            target.stat().st_size - fs,
+            target.stat().st_size - fs - (local / "title-demo.bin").stat().st_size,
             len(names),
         )
         entries = list(struct.iter_unpack("<5I", f.read(20 * amount)))
+        f.seek(fs + total)
+        assert f.read() == (local / "title-demo.bin").read_bytes()
+        if pinned:
+            with cache.open("rb") as source:
+                source.seek(start)
+                f.seek(fs + start)
+                while block := source.read(8 << 20):
+                    if f.read(len(block)) != block:
+                        raise IOError("Pinned volume mismatch")
+            print("verified pinned banks and title demo")
+            return
         for n, (offset, length, raw, table, count) in zip(names, entries):
             with (source_path(sd, n)).open("rb") as source:
                 f.seek(fs + offset)

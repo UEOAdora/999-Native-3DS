@@ -1,49 +1,9 @@
-// The DS cell has 11 ink columns plus a spacer. Keep the 5:4 layout.
-enum { CELL = 15, GLYPH_H = 14, LEADING = 18 };
-
-// Grow each third by one pixel. Prefer gaps over duplicating strokes,
-// breaking ties near the ideal sampling position.
-static unsigned repeatMask(const int ink[11]) {
-  unsigned mask = 0;
-  for (int mid = 2; mid <= 8; mid += 3) {
-    int best = mid;
-    for (int i = mid-1; i <= mid+1; i++)
-      if (ink[i] < ink[best]) best = i;
-    mask |= 1u << best;
-  }
-  return mask;
-}
-
-static void fitLetter(const Glyph *g, u16 out[GLYPH_H]) {
-  int cols[11] = {0}, rows[11] = {0};
-  for (int j = 0; j < 11; j++)
-    for (unsigned m = g->row[j] & 0x7ff; m; m &= m-1) {
-      cols[__builtin_ctz(m)]++;
-      rows[j]++;
-    }
-  unsigned dx = repeatMask(cols), dy = repeatMask(rows);
-  int y = 0;
-  for (int j = 0; j < 11; j++) {
-    unsigned row = 0;
-    for (int i = 10; i >= 0; i--) {
-      unsigned bit = (g->row[j] >> i) & 1;
-      row = (row << 1) | bit;
-      if (dx & (1u << i)) row = (row << 1) | bit;
-    }
-    out[y++] = row;
-    if (dy & (1u << j)) out[y++] = row;
-  }
-}
-
-static void dsLetter(u16 *fb, const Glyph *g, int x, int y, int color) {
-  // Both DS glyph tables are immutable. Cache shapes independently of tint.
-  static struct { const Glyph *key; u16 rows[GLYPH_H]; } cache[512];
-  unsigned slot = ((uintptr_t)g / sizeof *g) % 512;
-  u16 *rows = cache[slot].rows;
-  if (cache[slot].key != g) {
-    fitLetter(g, rows);
-    cache[slot].key = g;
-  }
+// Menu and dialogue share the same 16 px SimSun bitmap strike.
+#include "story_font.h"
+enum { CELL = 16, GLYPH_H = 16, LEADING = 18 };
+_Static_assert(LEN(storyFont) == LEN(glyphs), "Story font layout");
+_Static_assert(LEN(roomFont) == LEN(dsCharacters), "Room font layout");
+static void dsLetter(u16 *fb, const u16 *rows, int x, int y, int color) {
   // A one-pixel outline shares the blank column between adjacent cells.
   unsigned prev = 0, ink = 0;
   for (int j = -1; j <= GLYPH_H; j++) {

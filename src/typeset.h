@@ -8,7 +8,7 @@ static void glyph(u16 *fb, u16 symbol, int x, int y, int color) {
           pixel(fb, x + i, y + j - 2, pix[j * s.w + i]);
     return;
   }
-  dsLetter(fb, glyphs + (symbol & 0xfff), x, y, color);
+  dsLetter(fb, storyFont[symbol & 0xfff], x, y, color);
 }
 typedef struct {
   int rows, x, y, next;

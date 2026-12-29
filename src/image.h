@@ -1,5 +1,6 @@
 // Read-only media from a standalone homebrew image. SD saves stay separate.
 #ifdef IMAGE_BUILD
+#include "title_demo.h"
 extern int LZ4_decompress_safe(const char *, char *, int, int);
 enum { IMAGE_BANKS = 10, IMAGE_FRAME = 1024 * 544 / 2 };
 typedef struct {
@@ -52,7 +53,8 @@ static int openVolume(void) {
 #endif
   if (R_FAILED(r) || !imageRead(4096, &volume, sizeof volume) ||
       volume.magic != 0x3953464E ||
-      volume.size != size || volume.version != 1 || volume.count != IMAGE_BANKS ||
+      (u64)volume.size + DEMO_SIZE != size || volume.version != 1 ||
+      volume.count != IMAGE_BANKS ||
       volume.entries[IMAGE_BANKS - 1].raw != MEDIA_SIZE) {
     char s[96];
     int len = snprintf(s, sizeof s, "volume-error %08x size=%u magic=%08x",

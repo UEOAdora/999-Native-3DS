@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from image_pack import build, cache, local, root, smdh, pinned
+from image_pack import build, cache, local, root, smdh, pinned, write_volume
 from tiles import morton_order
 
 
@@ -53,10 +53,8 @@ def main():
         metadata(work, banner)
         rom = work / "romfs"
         rom.mkdir()
-        try:
-            os.link(cache, rom / "data.bin")
-        except OSError:
-            shutil.copyfile(cache, rom / "data.bin")
+        with (rom / "data.bin").open("wb") as data:
+            write_volume(data)
         output = work / "native.cia"
         subprocess.run([
             makerom, "-f", "cia", "-target", "t", "-rsf", root / "tools/native999.rsf",

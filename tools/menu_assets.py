@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFont
 from tiles import tiles
+import story_font
 
 
 def extract_title(state, frame, local):
@@ -109,7 +110,7 @@ def labels():
 
 
 def menu_atlas():
-    font = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 16)
+    font = story_font.menu_face()
     digits = ImageFont.truetype("C:/Windows/Fonts/simsun.ttc", 14)
     title = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 21)
     data = bytearray()
@@ -139,4 +140,6 @@ def build(local):
 
 
 if __name__ == "__main__":
-    build(Path(__file__).resolve().parents[1] / "local")
+    local = Path(__file__).resolve().parents[1] / "local"
+    build(local)
+    story_font.build(local)

@@ -155,6 +155,11 @@ try {
  if($FullRun){$TestRun=$true}
  $flags=@(if($FullRun){'-DTEST_RUN';'-DFULL_RUN'}elseif($TestRun){'-DTEST_RUN'})
  if($Image){
+  if($Reimport -or !(Test-Path local/title-demo.bin) -or !(Test-Path local/title_demo.h) -or
+     (Get-Item tools/title_demo.py).LastWriteTime -gt (Get-Item local/title_demo.h).LastWriteTime){
+   & $Python tools/reference.py --attract
+   if($LASTEXITCODE){throw 'NDS title demo capture failed'}
+  }
   if($Cia){
    if($TestRun){throw "CIA uses the playable build only"}
    $flags+="-DCIA_BUILD"
