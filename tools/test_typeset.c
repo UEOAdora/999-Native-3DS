@@ -28,7 +28,33 @@ static void pixel(u16 *fb, int x, int y, int c) {
 }
 #include "../src/lettering.h"
 #include "../src/typeset.h"
+static void checkStrokes(void) {
+  // An isolated vertical stroke must stay one opaque pixel wide at every
+  // sampling phase. Check both tints against a non-black background.
+  static Glyph bars[11];
+  width = 320;
+  height = 240;
+  for (int i = 0; i < 11; i++) {
+    for (int j = 0; j < 11; j++) bars[i].row[j] = 1u << i;
+    for (int pass = 0; pass < 2; pass++) {
+      int tint = pass ? GOLD : WHITE;
+      memset(bot, 0x55, sizeof bot);
+      minx = 400; maxx = -1; miny = 240; maxy = -1;
+      dsLetter(bot, &bars[i], 10, 10, tint);
+      assert(minx == maxx && minx >= 10 && maxx < 10 + CELL - 1);
+      for (int j = 0; j < GLYPH_H; j++) {
+        u16 *p = bot + (10+j)*400 + minx;
+        assert(!p[-1] && p[0] == tint && !p[1]);
+      }
+      assert(!bot[9*400+minx] && !bot[(10+GLYPH_H)*400+minx]);
+    }
+  }
+  for (int i = 0; i < LEN(glyphs); i++)
+    for (int j = 0; j < 11; j++)
+      assert(!(glyphs[i].row[j] & ~0x7ff));
+}
 int main(void) {
+  checkStrokes();
   FILE *f = fopen("local/assets.bin", "rb");
   assert(f);
   fseek(f, 0, SEEK_END);

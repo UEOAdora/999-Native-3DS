@@ -1,28 +1,60 @@
-// 256x192 -> 320x240. Reconstruct the 12x11 bitmap at 5:4 using exact
-// source coverage in quarter-pixels, keeping the original glyph indices.
+// The DS cell has 11 ink columns plus a spacer. Keep the 5:4 layout.
 enum { CELL = 15, GLYPH_H = 14, LEADING = 18 };
-static void dsLetter(u16 *fb, const Glyph *g, int x, int y, int color) {
-  static const int spill[5] = {0, 3, 2, 1, 0};
-  for (int j = 0; j < GLYPH_H; j++) {
-    int r = j * 4 / 5, dy = spill[j%5];
-    unsigned a = g->row[r], b = r < 10 ? g->row[r+1] : 0;
-    if (!(a | b)) continue;
-    for (int i = 0; i < CELL; i++) {
-      int col = i * 4 / 5, dx = spill[i%5];
-      unsigned v = a >> col, w = b >> col;
-      int coverage = ((v & 1)*(4-dx) + ((v>>1)&1)*dx)*(4-dy)
-                   + ((w & 1)*(4-dx) + ((w>>1)&1)*dx)*dy;
-      if (coverage < 3) continue;
-      int c = color;
-      if (coverage < 12) {
-        int k = coverage + 3;
-        c = ((((color & 0xf81f)*k) >> 4) & 0xf81f)
-            | ((((color & 0x7e0)*k) >> 4) & 0x7e0);
-      }
-      pixel(fb, x+i+1, y+j+1, 0);
-      pixel(fb, x+i, y+j+1, 0);
-      pixel(fb, x+i, y+j, c);
+
+// Grow each third by one pixel. Prefer gaps over duplicating strokes,
+// breaking ties near the ideal sampling position.
+static unsigned repeatMask(const int ink[11]) {
+  unsigned mask = 0;
+  for (int mid = 2; mid <= 8; mid += 3) {
+    int best = mid;
+    for (int i = mid-1; i <= mid+1; i++)
+      if (ink[i] < ink[best]) best = i;
+    mask |= 1u << best;
+  }
+  return mask;
+}
+
+static void fitLetter(const Glyph *g, u16 out[GLYPH_H]) {
+  int cols[11] = {0}, rows[11] = {0};
+  for (int j = 0; j < 11; j++)
+    for (unsigned m = g->row[j] & 0x7ff; m; m &= m-1) {
+      cols[__builtin_ctz(m)]++;
+      rows[j]++;
     }
+  unsigned dx = repeatMask(cols), dy = repeatMask(rows);
+  int y = 0;
+  for (int j = 0; j < 11; j++) {
+    unsigned row = 0;
+    for (int i = 10; i >= 0; i--) {
+      unsigned bit = (g->row[j] >> i) & 1;
+      row = (row << 1) | bit;
+      if (dx & (1u << i)) row = (row << 1) | bit;
+    }
+    out[y++] = row;
+    if (dy & (1u << j)) out[y++] = row;
+  }
+}
+
+static void dsLetter(u16 *fb, const Glyph *g, int x, int y, int color) {
+  // Both DS glyph tables are immutable. Cache shapes independently of tint.
+  static struct { const Glyph *key; u16 rows[GLYPH_H]; } cache[512];
+  unsigned slot = ((uintptr_t)g / sizeof *g) % 512;
+  u16 *rows = cache[slot].rows;
+  if (cache[slot].key != g) {
+    fitLetter(g, rows);
+    cache[slot].key = g;
+  }
+  // A one-pixel outline shares the blank column between adjacent cells.
+  unsigned prev = 0, ink = 0;
+  for (int j = -1; j <= GLYPH_H; j++) {
+    unsigned next = j+1 < GLYPH_H ? rows[j+1] : 0;
+    unsigned edge = ((prev | next) << 1 | ink | (ink << 2)) & ~(ink << 1);
+    for (unsigned m = edge; m; m &= m-1)
+      pixel(fb, x + (int)__builtin_ctz(m) - 1, y+j, 0);
+    for (unsigned m = ink; m; m &= m-1)
+      pixel(fb, x + (int)__builtin_ctz(m), y+j, color);
+    prev = ink;
+    ink = next;
   }
 }
 
