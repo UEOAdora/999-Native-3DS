@@ -24,10 +24,12 @@ param(
 )
 $ErrorActionPreference='Stop'
 $oldHD = $env:NATIVE999_HD
+$oldPinned = $env:NATIVE999_PINNED
 Push-Location $PSScriptRoot
 try {
  $env:PYTHONUTF8=1
  $env:NATIVE999_HD = $null
+ $env:NATIVE999_PINNED = $null
  $hdTag = 'none'
  if ($Illustrated) {
   $SuperResolution = $true
@@ -159,6 +161,12 @@ try {
   }
   & $Python tools/resident.py
   if($LASTEXITCODE){throw 'Media partition failed'}
+  if((Test-Path local/pinned-art.json) -and !$Illustrated -and !$SuperResolution){
+   & $Python tools/pinned_art.py
+   if($LASTEXITCODE){throw 'Pinned release assets failed validation'}
+   $env:NATIVE999_PINNED = '1'
+   $flags+='-DPINNED_ART'
+  }
   $flags+="-DIMAGE_BUILD"
  }
  if($JourneyRun){$flags+="-DJOURNEY_RUN"}
@@ -204,4 +212,4 @@ if($LASTEXITCODE){throw 'link'}
   if($LASTEXITCODE){throw "Image assembly failed"}
  }else{Copy-Item local/999.3dsx "local/$name" -Force}
  Get-Item "local/$name" | Select-Object FullName,Length
-}finally{ $env:NATIVE999_HD=$oldHD; Pop-Location }
+}finally{ $env:NATIVE999_HD=$oldHD; $env:NATIVE999_PINNED=$oldPinned; Pop-Location }

@@ -30,7 +30,7 @@ static inline void pixel(u16 *fb, int x, int y, int c) {
 }
 // Reuse the lower scene texture for pre-tiled, 3x DS utility pages.
 __asm__(".section .rodata.assets,\"a\"\n.balign 4\n.global toolPixels\n"
-        "toolPixels:\n.incbin \"local/tool-pages.bin\"\n.text");
+        "toolPixels:\n.incbin \"" UI_DIR "tool-pages.bin\"\n.text");
 extern const u16 toolPixels[];
 enum { LCD_PAGE = -10, INDEX_PAGE = -11 };
 static int toolPage, toolRows, toolTabs[6];

@@ -9,12 +9,15 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from image_pack import build, cache, local, root, smdh
+from image_pack import build, cache, local, root, smdh, pinned
 from tiles import morton_order
 
 
 def metadata(work, banner):
     (work / "icon.icn").write_bytes(smdh())
+    if pinned:
+        shutil.copyfile(local / "release-art/banner.bnr", work / "banner.bnr")
+        return
     # Decode the upper screen from the imported DS title.
     tiled = np.fromfile(local / "title.bin", "<u2").reshape(64, 32, 64)
     pixels = tiled[:24, :, np.argsort(morton_order(8))]

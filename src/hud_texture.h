@@ -3,7 +3,7 @@
 // selected item never depend on the lifetime of the room background.
 #include "room_hud.h"
 __asm__(".section .rodata.assets,\"a\"\n.balign 4\n.global hudPixels\n"
-        "hudPixels:\n.incbin \"local/room-hud.bin\"\n.text");
+        "hudPixels:\n.incbin \"" UI_DIR "room-hud.bin\"\n.text");
 extern const u16 hudPixels[];
 _Static_assert(HUD_COUNT == LEN(items) + LEN(roomItems), "HUD item order");
 enum { H_ITEM, H_FILE, H_MAP, H_PREV, H_NEXT, H_BACK, H_HELD, H_COUNT };

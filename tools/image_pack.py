@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import struct
 import sys
@@ -18,6 +19,9 @@ from tiles import tiles
 frame = 1024 * 544 // 2
 names = "stairs m10a a11b b11b world speech cinematics exhibits a01-video media".split()
 cache = local / "standalone.romfs"
+pinned = os.environ.get("NATIVE999_PINNED") == "1"
+if pinned:
+    cache = local / "release-art/base.romfs"
 idx = cache.with_suffix(".stamp")
 start = 4096
 
@@ -41,6 +45,8 @@ def source_path(sd, name):
 
 
 def build():
+    if pinned:
+        return
     sd = next(local.glob("azahar-*/user/sdmc"))
     sources = [source_path(sd, n) for n in names]
     meta = local / "cinematics.json"
@@ -108,6 +114,8 @@ def build():
 
 
 def smdh():
+    if pinned:
+        return (local / "release-art/icon.icn").read_bytes()
     from legacy_pack import hd, master, LZ
     from legacy_art import pack
     icon = bytearray(0x36C0)

@@ -2,9 +2,15 @@
 #include <3ds.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef PINNED_ART
+#include "pinned_art.h"
+#define UI_DIR "local/release-art/"
+#else
+#define UI_DIR "local/"
+#endif
 #ifdef IMAGE_BUILD
 #include "resident.h"
-#define ART_FILE "local/resident.bin"
+#define ART_FILE UI_DIR "resident.bin"
 #else
 #define ART_FILE "local/assets.bin"
 #endif

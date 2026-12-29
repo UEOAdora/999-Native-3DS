@@ -6,7 +6,7 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text and Japanese voices. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
-[Beta 0.4.2 更新日志](CHANGELOG.md#beta-042) · 放大汉化文字，修正按钮居中，长选项支持换行和分页。
+[Beta 0.4.3 更新日志](CHANGELOG.md#beta-043) · 改善汉化大字的清晰度，支持复用本地保存的高清素材。
 
 [Beta 0.4.1 更新日志](CHANGELOG.md#beta-041) · 密室左右转向、下键返回和触摸黄色描边。
 
@@ -61,6 +61,8 @@ py -3.12 -m venv .venv
 后续仅改运行时代码时可用 `./Build.ps1 -Image` 复用缓存。构建脚本也接受 `-Python` 和 `-Zig` 指定工具路径。单文件版约 3.29 GiB，内含个人本地导入的资源，请勿提交至 Git。
 
 ### 可选的本地超分
+
+如果本机已有经过核对的发行版素材快照，需同时保留私有的 `local/pinned-art.json` 和 `local/release-art/`。普通 `-Image` 和 `-Cia` 构建检测到该清单时，会先核对本机资源索引和快照的 SHA-256，再使用快照中的常驻资源、调查界面、工具页、图标、横幅和完整 RomFS。清单的键为 `tools/pinned_art.py` 中列出的文件名，值为小写十六进制摘要。校验失败会停止构建。仅将该模式用于资源布局一致的程序更新，修改游戏数据后需重新核对快照。显式指定 `-SuperResolution` 或 `-Illustrated` 会改用下面的素材生成流程。未配置清单的环境沿用原流程。
 
 普通构建使用 Lanczos 放大标题、船舱地图和道具模型贴图。支持 Vulkan 的 Windows 电脑可以在上面的 Python 环境中安装可选依赖，再启用 Real-ESRGAN。推理只发生在构建时，3DS 运行时按需读取贴图。两种打包格式都可使用同一份缓存。
 
