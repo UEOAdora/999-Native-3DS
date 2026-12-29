@@ -199,7 +199,7 @@ static void systemDraw(void) {
     outline(bot, x + 2, y, 76, 36, selected ? GOLD : enabled ? 0x4c19 : 0x294b);
     if (selected)
       box(bot, x + 2, y + 33, 76, 3, GOLD);
-    menuLabel(systemNames[i], x + 40, y + 17,
+    menuLabel(systemNames[i], x + 40, y + (selected ? 17 : 18),
               selected  ? GOLD
               : enabled ? WHITE
                         : 0x7bf0);
@@ -264,6 +264,7 @@ static void systemInput(u32 k) {
     return;
   case M_LOG:
     menuOpen = 0;
+    historyStart = 0;
     historyPage = 1;
     return;
   case M_SAVE:

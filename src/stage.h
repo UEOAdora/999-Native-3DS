@@ -4,8 +4,17 @@ static int doorsReady, pendingDoorSave;
 enum { ANSWER_VAR, DIGITAL_ROOT, ROUTE_A, ROUTE_B, HALL_VARS };
 static int hallReady, question, hallVar[HALL_VARS], fixedEyes[2];
 static const int questionStep = 36;
+static int questionFirst(void) {
+  return questions[question].count > 6 ? cur / 5 * 5 : 0;
+}
+static int questionRows(void) {
+  int n = questions[question].count;
+  if (n <= 6) return n;
+  n -= questionFirst();
+  return n < 5 ? n : 5;
+}
 static int questionTop(void) {
-  return 119 - questions[question].count * questionStep / 2;
+  return 119 - questionRows() * questionStep / 2;
 }
 typedef struct {
   int pose, x, corner, opacity, remaining, duration, leaving;

@@ -81,7 +81,7 @@ static void drawDeviceKeys(void) {
   for (int i = 0; i < n; i++) {
     int left = (320 * i + n - 1) / n, right = (320 * (i + 1) + n - 1) / n;
     box(bot, left + 1, 211, right - left - 2, 28, PANEL);
-    caption(bot, keys[i].text, (left + right) / 2, 214,
+    caption(bot, keys[i].text, (left + right) / 2, 215,
             keys[i].key == KEY_L ? GOLD : WHITE);
   }
 }
@@ -283,7 +283,7 @@ static void drawBoard(void) {
       puzzlePiece(bot, spines, LEN(spines), v, x + w / 2 - 10, y + 7, 20, 134,
                   0);
     else if (lab >= 0)
-      centerText(bot, lab, x + w / 2, y + h / 2 - (sub < 0 ? 11 : 23), c);
+      centerText(bot, lab, x + w / 2, y + h / 2 - (sub < 0 ? 10 : 22), c);
     if (sub >= 0)
       centerText(bot, sub, x + w / 2, y + h / 2 + 2, AQUA);
   }

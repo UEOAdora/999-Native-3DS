@@ -19,7 +19,7 @@ static void worldText(u16 *fb, int pos, int x, int y, int color) {
         pixel(fb, x + i, y + j, color);
 }
 static void centerText(u16 *fb, int pos, int x, int y, int c) {
-  worldText(fb, pos, x - labelWidth(pos) / 2, y, c);
+  centeredMask(fb, artAt(pos), 32, x, y + 10, c);
 }
 static void outline(u16 *fb, int x, int y, int w, int h, int c) {
   box(fb, x, y, w, 1, c);

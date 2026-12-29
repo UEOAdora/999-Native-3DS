@@ -155,16 +155,16 @@ static void directoryDraw(int cabin, int cursor, int count) {
     box(bot, 163-y/2, 219+y, 2, 1, WHITE);
 }
 static void readDocument(int index) {
-  box(top, 28, 8, 344, 224, SHADE);
+  box(top, 4, 8, 392, 224, SHADE);
   if (index < 0) {
     for (int i = 0; i < LEN(bookLines); i++)
-      glyphRow(top, (const u16 *)artAt(bookLines[i]), 50, 18 + 17*i, 25);
+      glyphRow(top, (const u16 *)artAt(bookLines[i]), 13, 18 + 17*i, 25);
     return;
   }
   if (index < LEN(handbook))
     caption(top, handbook[index][0], 200, 14, GOLD);
   else
-    glyphRow(top, (const u16 *)artAt(recordTitles[index - LEN(handbook)]), 50, 20, 25);
+    glyphRow(top, (const u16 *)artAt(recordTitles[index - LEN(handbook)]), 13, 20, 25);
   if (index < LEN(handbook) - LEN(filePages)) {
     for (int j = 1; handbook[index][j]; j++)
       caption(top, handbook[index][j], 200, 36 + j*28, WHITE);
@@ -173,7 +173,7 @@ static void readDocument(int index) {
         ? records + (index - LEN(handbook))
         : filePages + (index - (LEN(handbook) - LEN(filePages)));
     for (int j = 0; j < doc->n; j++)
-      glyphRow(top, (const u16 *)artAt(doc->rows[j]), 50, 44 + 16*j, 25);
+      glyphRow(top, (const u16 *)artAt(doc->rows[j]), 13, 44 + 17*j, 25);
   }
 }
 static void fileDraw(void) {

@@ -4,7 +4,7 @@ import struct
 from pathlib import Path
 
 import numpy as np
-from PIL import ImageFont
+from PIL import Image, ImageFont
 from tiles import tiles
 
 
@@ -122,10 +122,13 @@ def menu_atlas():
         stamp = name.startswith("N") and name[1:].isdigit()
         face = title if large else digits if stamp else font
         mask = face.getmask(text, mode="L" if large else "1")
+        # Remove font bearings before centering the button label.
+        image = Image.frombytes("L", mask.size, bytes(mask))
+        mask = image.crop(image.getbbox())
         w, h = mask.size
         assert w <= (8 if stamp else 294) and h <= (26 if large else 18), name
         header.append(f"#define UI_{name} {len(data)}")
-        data += struct.pack("<HB", w, h) + bytes(mask)
+        data += struct.pack("<HB", w, h) + mask.tobytes()
     return data, "\n".join(header) + "\n"
 
 

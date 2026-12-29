@@ -22,15 +22,12 @@ static void panel(int x, int y, int w, int h) {
 }
 static void glyphRow(u16 *fb, const u16 *str, int x, int y, int count) {
   for (int k = 0; k < count && str[k]; k++) {
-    const Glyph *g = glyphs + str[k];
-    for (int j = 0; j < 11; j++)
-      for (int i = 0; i < 12; i++)
-        if ((g->row[j] >> i) & 1) {
-          int tx = x + k * (count == 25 ? 12 : 13) + i;
-          pixel(fb, tx + 1, y + j + 1, 0);
-          pixel(fb, tx, y + j + 1, 0);
-          pixel(fb, tx, y + j, count == 28 ? GOLD : WHITE);
-        }
+    int tx = x + CELL * k;
+    if (tx + CELL > 390) {
+      tx = x + CELL * (k - (390-x)/CELL);
+      dsLetter(fb, glyphs + str[k], tx, y+LEADING, GOLD);
+    } else
+      dsLetter(fb, glyphs + str[k], tx, y, count == 28 ? GOLD : WHITE);
   }
 }
 #include "calc.h"
@@ -170,11 +167,23 @@ static u32 touch(int x, int y) {
   }
   if (mode == CHOOSE) {
     int row = y - questionTop();
-    if (x < 40 || x >= 280 || row < 0 ||
-        row >= questions[question].count * questionStep ||
+    if (questions[question].count > 6 && x >= 104 && x < 216) {
+      if (y < 24 && questionFirst()) {
+        cur = questionFirst()-1;
+        dirty = 1;
+        return 0;
+      }
+      if (y >= 215 && questionFirst()+questionRows() < questions[question].count) {
+        cur = questionFirst()+questionRows();
+        dirty = 1;
+        return 0;
+      }
+    }
+    if (x < 6 || x >= 314 || row < 0 ||
+        row >= questionRows() * questionStep ||
         row % questionStep >= questionStep - 2)
       return 0;
-    cur = row / questionStep;
+    cur = questionFirst() + row / questionStep;
     return KEY_A;
   }
   if (mode == TITLE)
@@ -275,11 +284,19 @@ static void render(void) {
     b = secondary;
     textPage();
     Question q = questions[question];
-    panel(40, questionTop() - 5, 240, questionStep * q.count + 9);
-    for (int j = 0; j < q.count; j++) {
-      int y = questionTop() + questionStep * j;
-      int id = q.first + j, left = 160 - styled[id].length * 6;
-      typeset(id, bot, left, y + 11, 204, 1, 0, 120, WHITE);
+    int first = questionFirst(), rows = questionRows();
+    if (first) {
+      panel(104, 0, 112, 24);
+      menuLabel(UI_PREV, 160, 12, AQUA);
+    }
+    if (first + rows < q.count) {
+      panel(104, 215, 112, 24);
+      menuLabel(UI_NEXT, 160, 227, AQUA);
+    }
+    panel(6, questionTop() - 5, 308, questionStep * rows + 9);
+    for (int j = first; j < first + rows; j++) {
+      int y = questionTop() + questionStep * (j-first);
+      int left = choiceLabel(q.first + j, y);
       if (cur != j)
         continue;
       const u16 *pointer = (const u16 *)(artAt(DS_POINTER));
@@ -287,8 +304,8 @@ static void render(void) {
         for (int col = 0; col < 10; col++) {
           int c = pointer[10 * r + col];
           if (c) {
-            pixel(bot, left - 18 + col, y + 12 + r, c);
-            pixel(bot, 319 - left + 18 - col, y + 12 + r, c);
+            pixel(bot, left - 18 + col, y + 13 + r, c);
+            pixel(bot, 319 - left + 18 - col, y + 13 + r, c);
           }
         }
     }

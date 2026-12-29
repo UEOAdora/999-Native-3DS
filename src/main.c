@@ -162,27 +162,9 @@ static void label(int id, int x, int y, int color) {
       if (p[j * 40 + i / 8] & (1u << (i % 8)))
         pixel(bot, i + x, y + j, color);
 }
-// The pre-rendered 320x20 masks have variable bearings. Centre their visible
-// strokes, including short names, rather than assuming four-character text.
+#include "lettering.h"
 static void panelText(int id, int cx, int cy, int color) {
-  const u8 *p = labelMask(id);
-  int left = 320, right = -1, first = 20, last = -1;
-  for (int j = 0; j < 20; j++)
-    for (int b = 0; b < 40; b++) {
-      unsigned bits = p[j * 40 + b];
-      if (!bits)
-        continue;
-      int x = b * 8 + __builtin_ctz(bits), end = b * 8 + 31 - __builtin_clz(bits);
-      if (x < left)
-        left = x;
-      if (end > right)
-        right = end;
-      if (j < first)
-        first = j;
-      last = j;
-    }
-  if (right >= 0)
-    label(id, cx - (left + right + 1) / 2, cy - (first + last + 1) / 2, color);
+  centeredMask(bot, labelMask(id), 40, cx, cy, color);
 }
 #include "save.h"
 static void checkpoint(void) {
@@ -268,10 +250,8 @@ static void button(u32 k) {
     }
     if (reviewAudio)
       stopVoice();
-    if (k & KEY_UP && historyPage < historyCount)
-      historyPage++;
-    if (k & KEY_DOWN && --historyPage < 1)
-      historyPage = 0;
+    if (k & (KEY_UP | KEY_DOWN))
+      moveHistory(k & KEY_UP);
     if (k & (KEY_A | KEY_B))
       historyPage = 0;
     nextGlyph = osGetTime() + textStep();
@@ -299,6 +279,7 @@ static void button(u32 k) {
     return;
   }
   if (mode == TALK && !bagOpen && (k & KEY_UP) && historyCount) {
+    historyStart = 0;
     historyPage = 1;
     return;
   }
@@ -362,8 +343,8 @@ static void button(u32 k) {
   } else if (mode == TALK) {
     if (!(k & (KEY_A | KEY_B | KEY_TOUCH)))
       return;
-    if (revealed < styled[line].length) {
-      revealed = styled[line].length;
+    if (revealed < pageLimit()) {
+      revealed = pageLimit();
       return;
     }
     if (nextOffset) {

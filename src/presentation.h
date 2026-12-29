@@ -31,15 +31,16 @@ static void objectTitle(int index, int topY) {
 static void itemName(u16 *fb, int index, int cx, int y, int color, int full) {
   RoomModel m = roomModels[index];
   int n = full ? m.chars : low(12, m.chars);
-  dsString(fb, m.name, n, cx - 6 * n, y, color);
+  if (n*CELL > (full ? 312 : 144)) {
+    dsString(fb, m.name, n, cx-n*6, y, color);
+    return;
+  }
+  int left = cx - n*CELL/2;
+  for (int i = 0; i < n; i++)
+    dsLetter(fb, dsCharacters + dsText[m.name+i], left + i*CELL, y-1, color);
 }
 static void caption(u16 *fb, const u8 *src, int x, int y, int c) {
-  int w = src[0] + 256 * src[1];
-  src += 2;
-  for (int r = 0; r < 20; r++)
-    for (int i = 0; i < w; i++)
-      if (src[40 * r + i / 8] & (1 << (i & 7)))
-        pixel(fb, x - w / 2 + i, y + r, c);
+  centeredMask(fb, src + 2, 40, x, y + 10, c);
 }
 static void staffDraw(void) {
   Roll roll = rolls[staffAt];

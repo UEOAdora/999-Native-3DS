@@ -1,5 +1,8 @@
 // NDS dialogue and narrative windows advance independently.
 static int revealed;
+static int pageLimit(void) {
+  return nextOffset > offset ? nextOffset : styled[line].length;
+}
 static int automatic(void) {
   if (stage == WORLD && mode == TALK) {
     // The importer emits ascending line numbers. This runs every frame.
@@ -34,7 +37,7 @@ static void beginLine(void) {
 }
 static void revealTick(void) {
   if (mode != TALK || historyPage || saveMenu ||
-      revealed >= styled[line].length)
+      revealed >= pageLimit())
     return;
   u64 now = osGetTime();
   if (now < nextGlyph)
@@ -49,66 +52,11 @@ static void revealTick(void) {
         break;
       }
   }
-  revealed += n;
+  revealed += low(n, pageLimit() - revealed);
   nextGlyph += n * textStep();
   dirty = 1;
 }
-static void glyph(u16 *fb, u16 symbol, int x, int y, int color) {
-  if (symbol & 0x4000) {
-    Sprite s = buttonArt[symbol & 15];
-    const u16 *pix = (const u16 *)(artAt(s.offset));
-    for (int j = 0; j < s.h; j++)
-      for (int i = 0; i < s.w; i++)
-        if (pix[j * s.w + i])
-          pixel(fb, x + i, y + j - 2, pix[j * s.w + i]);
-    return;
-  }
-  const Glyph *g = &glyphs[symbol & 0x0fff];
-  for (int j = 0; j < 11; j++)
-    for (int i = 0; i < 12; i++)
-      if ((g->row[j] >> i) & 1) {
-        pixel(fb, x + i + 1, y + j + 1, 0);
-        pixel(fb, x + i, y + j + 1, 0);
-        pixel(fb, x + i, y + j, color);
-      }
-}
-typedef struct {
-  int rows, x, y, next;
-} Layout;
-static Layout typeset(int id, u16 *fb, int x, int y, int width, int maxRows,
-                      int start, int limit, int color) {
-  TextInfo text = styled[id];
-  const u16 *str = (const u16 *)(artAt(text.text));
-  Layout l = {1, x, y, 0};
-  for (int j = start; j < text.length; j++) {
-    u16 v = str[j];
-    int advance = v & 0x4000 ? buttonArt[v & 15].w + 1 : 12;
-    // Keep closing punctuation with its preceding character on wrapped lines.
-    int keep = 0;
-    if (l.x + advance + 24 > x + width) {
-      while (keep < 2 && j + 1 + keep < text.length &&
-             (str[j + 1 + keep] & 0x1000))
-        keep++;
-    }
-    if (v == 0x2000 || l.x + advance + 12 * keep > x + width) {
-      if (l.rows == maxRows) {
-        l.next = j + (v == 0x2000);
-        if (l.next >= text.length)
-          l.next = 0;
-        break;
-      }
-      ++l.rows;
-      l.y += 17;
-      l.x = x;
-      if (v == 0x2000)
-        continue;
-    }
-    if (fb && j < limit)
-      glyph(fb, v, l.x, l.y, v & 0x8000 ? GOLD : color);
-    l.x += advance;
-  }
-  return l;
-}
+#include "typeset.h"
 static void arrow(u16 *fb, int x, int y) {
   for (int i = 0; i < 5; i++)
     box(fb, x + i, y + i, 10 - 2 * i, 1, i ? AQUA : WHITE);
@@ -120,6 +68,29 @@ static int reviewVoice(void) {
   int id = history[historyCount - historyPage];
   return (unsigned)id < LEN(lines) ? lines[id].voice : 0;
 }
+static int historyStart;
+static int historyNext(int id, int start) {
+  return typeset(id, NULL, 0, 0, 284, 9, start, 0, 0).next;
+}
+static void moveHistory(int older) {
+  int id = history[historyCount-historyPage];
+  if (!older) {
+    historyStart = historyNext(id, historyStart);
+    if (!historyStart) historyPage--;
+    return;
+  }
+  if (!historyStart) {
+    if (historyPage == historyCount) return;
+    id = history[historyCount - ++historyPage];
+  }
+  int start = 0;
+  for (;;) {
+    int next = historyNext(id, start);
+    if (!next || next == historyStart) break;
+    start = next;
+  }
+  historyStart = start;
+}
 static void historyDraw(void) {
   panel(1, 2, 318, 236);
   label(500, 14, 6, AQUA);
@@ -130,18 +101,19 @@ static void historyDraw(void) {
   int y = 207;
   for (int i = historyCount - historyPage; i >= 0; i--) {
     int id = history[i];
-    int n = typeset(id, NULL, 0, 0, 284, 9, 0, 160, 0).rows;
-    y -= 17 * n + 5;
+    int start = i == historyCount-historyPage ? historyStart : 0;
+    int n = typeset(id, NULL, 0, 0, 284, 9, start, 160, 0).rows;
+    y -= LEADING * n + 5;
     if (y < 32)
       break;
     if (i == historyCount - historyPage) {
-      box(bot, 9, y - 3, 300, n * 17 + 3, 0x122b);
-      box(bot, 9, y - 3, 2, n * 17 + 3, AQUA);
+      box(bot, 9, y - 3, 300, n * LEADING + 3, 0x122b);
+      box(bot, 9, y - 3, 2, n * LEADING + 3, AQUA);
     }
-    typeset(id, bot, 16, y, 284, 9, 0, 160,
+    typeset(id, bot, 16, y, 284, 9, start, 160,
             lines[id].novel == 1 ? WHITE : GOLD);
   }
-  panelText(521, 53, 220, historyPage < historyCount ? AQUA : SEA);
+  panelText(521, 53, 220, historyStart || historyPage < historyCount ? AQUA : SEA);
   panelText(522, 161, 220, AQUA);
   panelText(501, 268, 220, AQUA);
 }
@@ -153,8 +125,8 @@ static void textPage(void) {
     int id = novels[n];
     int h = typeset(id, NULL, 0, 0, 300, rows, id == line ? offset : 0, 160, 0)
                 .rows *
-            17;
-    if (end + h > 12 + rows * 17 && n != novelCount - 1)
+            LEADING;
+    if (end + h > 12 + rows * LEADING && n != novelCount - 1)
       break;
     first = n;
     end += h;
@@ -167,53 +139,58 @@ static void textPage(void) {
                        id == line ? revealed : 160, WHITE);
     if (id == line)
       cursor = l;
-    y += l.rows * 17;
+    y += l.rows * LEADING;
   }
   if (spoken >= 0) {
+    int start = spoken == line ? offset : 0;
+    // Reserve the complete utterance before revealing its first character.
+    int count = typeset(spoken, NULL, 0, 0, 374, 9, start, 0, 0).rows;
+    int frameY = 240 - 10 - (count > 3 ? count : 3) * LEADING;
     u16 *tmp = bot;
     if (!styled[spoken].nameless) {
       bot = top;
       if (spoken >= STAIRS_LINE) {
         Speaker s = speakers[spoken - STAIRS_LINE];
-        int x = s.actor == PLAYER_ACTOR ? 334 : 1;
+        int w = s.n > 3 ? s.n * CELL + 14 : 65;
+        int right = 399 - w;
+        int x = s.actor == PLAYER_ACTOR ? right : 1;
         for (int j = 0; j < LEN(cast); j++)
           if (cast[j].pose && poses[cast[j].pose - 1].who == s.actor &&
               (cast[j].x > 0 || cast[j].corner > 0))
-            x = 334;
+            x = right;
         if (stage == WORLD && s.actor) {
           if (direction.nameSides[0] == s.actor)
             x = 1;
           if (direction.nameSides[1] == s.actor)
-            x = 334;
+            x = right;
         }
-        panel(x, 148, 65, 32);
+        panel(x, frameY-31, w, 32);
         const u16 *name = (const u16 *)(artAt(s.text));
-        int advance = s.n > 4 ? 8 : 12;
         for (int j = 0; j < s.n; j++)
-          glyph(top, name[j], x + 32 - s.n * advance / 2 + j * advance, 158,
+          glyph(top, name[j], x + (w - s.n * CELL)/2 + j * CELL, frameY-22,
                 WHITE);
       } else {
-        panel(334, 148, 65, 32);
-        label(lines[spoken].novel == 2 ? 37 : 2, 350, 152, WHITE);
+        panel(334, frameY-31, 65, 32);
+        panelText(lines[spoken].novel == 2 ? 37 : 2, 366, frameY-15, WHITE);
       }
     }
     bot = top;
-    panel(0, 179, 400, 61);
+    panel(0, frameY, 400, 240-frameY);
     bot = tmp;
     Layout l =
-        typeset(spoken, top, 10, 186, 378, 3, spoken == line ? offset : 0,
+        typeset(spoken, top, 10, frameY+6, 374, 9, start,
                 spoken == line && mode != CHOOSE ? revealed : 160, WHITE);
     if (spoken == line)
       cursor = l;
   }
   nextOffset = cursor.next;
-  if (mode != TALK || revealed < styled[line].length || automatic())
+  if (mode != TALK || revealed < pageLimit() || (automatic() && !nextOffset))
     return;
   int lower = lines[line].novel == 1;
-  int x = cursor.x + 3, y0 = cursor.y + 4;
+  int x = cursor.x + 3, y0 = cursor.y + 5;
   if (x > (lower ? 303 : 385)) {
     x = lower ? 300 : 383;
-    y0 = cursor.y + 12;
+    y0 = cursor.y + 14;
   }
   arrow(lower ? bot : top, x, y0);
 }

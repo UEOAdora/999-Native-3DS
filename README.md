@@ -6,6 +6,8 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text and Japanese voices. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
+[Beta 0.4.2 更新日志](CHANGELOG.md#beta-042) · 放大汉化文字，修正按钮居中，长选项支持换行和分页。
+
 [Beta 0.4.1 更新日志](CHANGELOG.md#beta-041) · 密室左右转向、下键返回和触摸黄色描边。
 
 [Beta 0.4 更新日志](CHANGELOG.md#beta-04) · 修正剧情背景缺失、密室转场花屏相关的纹理参数，以及立体画册的初始视角。实机花屏仍待反馈设备复测。
