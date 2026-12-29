@@ -142,19 +142,34 @@ static void drawOptions(void) {
   menuLabel(settingsError ? UI_WRITE_ERR : UI_SET, 160, 19,
             settingsError ? GOLD : AQUA);
   for (int i = 0; i < OPT_COUNT; i++) {
-    int y = 35 + i * 30, active = i == settingRow, limit = levelLimit[i],
+    int y = OPTION_TOP + i * OPTION_STEP, active = i == settingRow, limit = levelLimit[i],
         col = active ? GOLD : AQUA;
-    box(bot, 13, y, 294, 28, active ? 0x124e : 0x08e6);
+    box(bot, 13, y, 294, 24, active ? 0x124e : 0x08e6);
     if (active)
-      outline(bot, 13, y, 294, 28, GOLD);
-    menuLabel(names[i], 55, y + 14, active ? GOLD : WHITE);
+      outline(bot, 13, y, 294, 24, GOLD);
+    if (i == OPT_FONT) {
+      for (int k = 0; k < 4; k++)
+        dsLetter(bot, fontLabels[k], 23 + 16*k, y+4, active ? GOLD : WHITE);
+      for (int dot = 0; dot < 2; dot++) {
+        int x = dot ? FONT_SPLIT : FONT_LEFT;
+        int selected = levels[i] == dot;
+        box(bot, x, y+2, 100, 20, selected ? 0x0232 : INK);
+        outline(bot, x, y+2, 100, 20, selected ? col : 0x322e);
+        for (int k = 0; k < 2; k++) {
+          dsLetter(bot, fontLabels[4+2*dot+k], x+12+16*k, y+4, selected ? col : WHITE);
+          dsLetter(bot, fontLabels[8+2*dot+k], x+56+(16-dot)*k, y+4, WHITE);
+        }
+      }
+      continue;
+    }
+    menuLabel(names[i], 55, y + 12, active ? GOLD : WHITE);
     for (int j = 0; j < limit; j++) {
       int x = 100 + 136 * j / limit;
-      box(bot, x, y + 10, 100 + 136 * (j + 1) / limit - x - 2, 9,
+      box(bot, x, y + 8, 100 + 136 * (j + 1) / limit - x - 2, 9,
           j < levels[i] ? col : 0x322e);
     }
     menuLabel(i == OPT_TEXT ? speeds[levels[i]] : valuesUI[levels[i]], 271,
-              y + 14, WHITE);
+              y + 12, WHITE);
   }
   metal(13, 187, 94, 29, UI_DEFAULT, 0, 1);
   metal(113, 187, 94, 29, UI_CANCEL, 0, 1);

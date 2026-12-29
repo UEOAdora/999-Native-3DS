@@ -2,9 +2,9 @@
 // Reserve 3.7 dB before mixing. Voice peaks can reach full scale on their
 // own, even as the cabin water and music channels continue underneath.
 #define GAME_GAIN 0.65f
-enum { OPT_VOICE, OPT_MUSIC, OPT_SE, OPT_MOVIE, OPT_TEXT, OPT_COUNT };
-static const u8 defaultLevels[OPT_COUNT] = {10, 10, 10, 10, 1};
-static u8 levels[OPT_COUNT] = {10, 10, 10, 10, 1};
+enum { OPT_VOICE, OPT_MUSIC, OPT_SE, OPT_MOVIE, OPT_TEXT, OPT_FONT, OPT_COUNT };
+static const u8 defaultLevels[OPT_COUNT] = {10, 10, 10, 10, 1, 0};
+static u8 levels[OPT_COUNT] = {10, 10, 10, 10, 1, 0};
 static void mixVoice(void) {
   float gain = GAME_GAIN * levels[OPT_VOICE] / 10;
   float mix[12] = {gain, gain};

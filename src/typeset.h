@@ -20,15 +20,15 @@ static Layout typeset(int id, u16 *fb, int x, int y, int width, int maxRows,
   Layout l = {1, x, y, 0};
   for (int j = start; j < text.length; j++) {
     u16 v = str[j];
-    int advance = v & 0x4000 ? buttonArt[v & 15].w + 1 : CELL;
+    int advance = v & 0x4000 ? buttonArt[v & 15].w + 1 : textCell;
     // Keep closing punctuation with its preceding character on wrapped lines.
     int keep = 0;
-    if (l.x + advance + 2 * CELL > x + width) {
+    if (l.x + advance + 2 * textCell > x + width) {
       while (keep < 2 && j + 1 + keep < text.length &&
              (str[j + 1 + keep] & 0x1000))
         keep++;
     }
-    if (v == 0x2000 || l.x + advance + CELL * keep > x + width) {
+    if (v == 0x2000 || l.x + advance + textCell * keep > x + width) {
       if (l.rows == maxRows) {
         l.next = j + (v == 0x2000);
         if (l.next >= text.length)

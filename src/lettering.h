@@ -1,8 +1,16 @@
-// Menu and dialogue share the same 16 px SimSun bitmap strike.
+// Only game text changes strike. Menu labels use the fixed UI atlas.
 #include "story_font.h"
-enum { CELL = 16, GLYPH_H = 16, LEADING = 18 };
-_Static_assert(LEN(storyFont) == LEN(glyphs), "Story font layout");
-_Static_assert(LEN(roomFont) == LEN(dsCharacters), "Room font layout");
+enum { GLYPH_H = 16, LEADING = 18 };
+_Static_assert(LEN(storyFontSong) == LEN(glyphs) && LEN(storyFontDot) == LEN(glyphs), "Story font layout");
+_Static_assert(LEN(roomFontSong) == LEN(dsCharacters) && LEN(roomFontDot) == LEN(dsCharacters), "Room font layout");
+static const u16 (*storyFont)[GLYPH_H] = storyFontSong;
+static const u16 (*roomFont)[GLYPH_H] = roomFontSong;
+static int textCell = 16;
+static void selectTextFont(int dot) {
+  storyFont = dot ? storyFontDot : storyFontSong;
+  roomFont = dot ? roomFontDot : roomFontSong;
+  textCell = dot ? 15 : 16;
+}
 static void dsLetter(u16 *fb, const u16 *rows, int x, int y, int color) {
   // A one-pixel outline shares the blank column between adjacent cells.
   unsigned prev = 0, ink = 0;

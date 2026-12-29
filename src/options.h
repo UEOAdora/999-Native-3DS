@@ -1,9 +1,11 @@
 // User preferences live beside each profile's saves. They are independent
 // of timeline snapshots: a jump cannot change the current mixer levels.
-static const int levelLimit[OPT_COUNT] = {15, 10, 10, 10, 3};
+static const int levelLimit[OPT_COUNT] = {15, 10, 10, 10, 3, 1};
+enum { OPTION_TOP = 34, OPTION_STEP = 25, FONT_LEFT = 100, FONT_SPLIT = 202 };
 static u8 previousLevels[OPT_COUNT];
 static int settingRow, settingsError;
 static void applyLevels(void) {
+  selectTextFont(levels[OPT_FONT]);
   if (!audio)
     return;
   mixVoice();
@@ -19,16 +21,21 @@ static int readOptions(u8 *dst) {
     return 0;
   u8 data[4 + 2 * OPT_COUNT];
   u32 got = 0;
-  int ok = R_SUCCEEDED(FSFILE_Read(f, &got, 0, data, sizeof data)) &&
-           got == sizeof data;
+  int ok = R_SUCCEEDED(FSFILE_Read(f, &got, 0, data, sizeof data));
   FSFILE_Close(f);
-  if (!ok || memcmp(data, "OPT1", 4))
+  // Keep the original five values and complements at their old offsets.
+  // Older builds can read this prefix and ignore the optional font pair.
+  if (!ok || got < 4 + 2 * OPT_FONT || memcmp(data, "OPT1", 4))
     return 0;
-  for (int i = 0; i < OPT_COUNT; i++)
+  for (int i = 0; i < OPT_FONT; i++)
     if (data[i + 4] > levelLimit[i] ||
-        data[i + 4] + data[i + 4 + OPT_COUNT] != 255)
+        data[i + 4] + data[i + 4 + OPT_FONT] != 255)
       return 0;
-  memcpy(dst, data + 4, OPT_COUNT);
+  memcpy(dst, data + 4, OPT_FONT);
+  dst[OPT_FONT] = defaultLevels[OPT_FONT];
+  if (got == sizeof data && data[got-2] <= levelLimit[OPT_FONT] &&
+      data[got-2] + data[got-1] == 255)
+    dst[OPT_FONT] = data[got-2];
   return 1;
 }
 static int storeOptions(void) {
@@ -40,10 +47,12 @@ static int storeOptions(void) {
     return 0;
   u8 data[4 + 2 * OPT_COUNT] = "OPT1";
   u32 put = 0;
-  for (int i = 0; i < OPT_COUNT; i++) {
+  for (int i = 0; i < OPT_FONT; i++) {
     data[4 + i] = levels[i];
-    data[4 + i + OPT_COUNT] = 255 - levels[i];
+    data[4 + i + OPT_FONT] = 255 - levels[i];
   }
+  data[sizeof data-2] = levels[OPT_FONT];
+  data[sizeof data-1] = 255 - levels[OPT_FONT];
   int ok = R_SUCCEEDED(
                FSFILE_Write(f, &put, 0, data, sizeof data, FS_WRITE_FLUSH)) &&
            put == sizeof data;
@@ -92,10 +101,13 @@ static void optionsInput(u32 k) {
 static u32 optionsTouch(int x, int y) {
   if (y >= 187 && y < 216 && x >= 13 && x < 307 && (x - 13) % 100 < 94)
     return x < 107 ? KEY_X : x < 213 ? KEY_B : KEY_A;
-  if (y < 35 || y >= 185)
+  if (y < OPTION_TOP || y >= OPTION_TOP + OPT_COUNT * OPTION_STEP)
     return 0;
-  settingRow = (y - 35) / 30;
-  if (x >= 96) {
+  settingRow = (y - OPTION_TOP) / OPTION_STEP;
+  if (settingRow == OPT_FONT) {
+    if (x >= FONT_LEFT && x < 304)
+      setLevel(x >= FONT_SPLIT);
+  } else if (x >= 96) {
     int max = levelLimit[settingRow];
     setLevel(((x - 100) * max + 68) / 136);
   }

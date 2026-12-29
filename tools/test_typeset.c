@@ -34,14 +34,14 @@ static void checkStrokes(void) {
   u16 bar[GLYPH_H];
   width = 320;
   height = 240;
-  for (int i = 0; i < CELL-1; i++) {
+  for (int i = 0; i < textCell-1; i++) {
     for (int j = 0; j < GLYPH_H; j++) bar[j] = 1u << i;
     for (int pass = 0; pass < 2; pass++) {
       int tint = pass ? GOLD : WHITE;
       memset(bot, 0x55, sizeof bot);
       minx = 400; maxx = -1; miny = 240; maxy = -1;
       dsLetter(bot, bar, 10, 10, tint);
-      assert(minx == maxx && minx >= 10 && maxx < 10 + CELL - 1);
+      assert(minx == maxx && minx >= 10 && maxx < 10 + textCell - 1);
       for (int j = 0; j < GLYPH_H; j++) {
         u16 *p = bot + (10+j)*400 + minx;
         assert(!p[-1] && p[0] == tint && !p[1]);
@@ -53,16 +53,11 @@ static void checkStrokes(void) {
     for (int j = 0; j < GLYPH_H; j++)
       assert(!(storyFont[i][j] & 0x8000));
 }
-int main(void) {
+static void checkLayout(int dot) {
+  selectTextFont(dot);
+  assert(textCell == (dot ? 15 : 16));
+  assert(roomFont == (dot ? roomFontDot : roomFontSong));
   checkStrokes();
-  FILE *f = fopen("local/assets.bin", "rb");
-  assert(f);
-  fseek(f, 0, SEEK_END);
-  long size = ftell(f);
-  rewind(f);
-  assets = malloc(size);
-  assert(assets && fread(assets,1,size,f) == size);
-  fclose(f);
   int maxRows[3]={0}, choices=0, wrapped=0;
   for (int k=0;k<3;k++) {
     int w = (int[]){374,300,284}[k];
@@ -108,5 +103,17 @@ int main(void) {
   }
   printf("%d texts (max rows %d/%d/%d), %d choices (%d wrapped), %d nodes OK\n",
          LEN(styled),maxRows[0],maxRows[1],maxRows[2],choices,wrapped,LEN(nodes));
+}
+int main(void) {
+  FILE *f = fopen("local/assets.bin", "rb");
+  assert(f);
+  fseek(f, 0, SEEK_END);
+  long size = ftell(f);
+  rewind(f);
+  assets = malloc(size);
+  assert(assets && fread(assets,1,size,f) == size);
+  fclose(f);
+  checkLayout(0);
+  checkLayout(1);
   free(assets);
 }

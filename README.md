@@ -6,7 +6,9 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text and Japanese voices. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
-[Beta 0.4.4 更新日志](CHANGELOG.md#beta-044) · 正文使用系统菜单宋体，标题待机后播放 NDS 原声演示片。
+[Beta 0.4.5 更新日志](CHANGELOG.md#beta-045) · 在「系统设置 → 正文字体」中选择宋体或点阵。
+
+默认使用与菜单一致的宋体。选中「正文字体」后，用方向键左右切换，或直接触摸带有「淳平」示例的按钮。按 **A** 保存，按 **B** 取消，按 **X** 将全部设置恢复为默认值。切换字体可能改变长句的换行位置，菜单按钮字体保持不变。
 
 标题菜单保持静音，约 20 秒不操作会进入双屏演示片。按键或触摸可跳过，播放结束会返回菜单。演示片跟随音乐音量，在分支地图、存档和设置页面不会启动。此功能用于独立 3DSX 和 CIA。
 

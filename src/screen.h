@@ -22,9 +22,9 @@ static void panel(int x, int y, int w, int h) {
 }
 static void glyphRow(u16 *fb, const u16 *str, int x, int y, int count) {
   for (int k = 0; k < count && str[k]; k++) {
-    int tx = x + CELL * k;
-    if (tx + CELL > 390) {
-      tx = x + CELL * (k - (390-x)/CELL);
+    int tx = x + textCell * k;
+    if (tx + textCell > 390) {
+      tx = x + textCell * (k - (390-x)/textCell);
       dsLetter(fb, storyFont[str[k]], tx, y+LEADING, GOLD);
     } else
       dsLetter(fb, storyFont[str[k]], tx, y, count == 28 ? GOLD : WHITE);

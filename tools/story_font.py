@@ -82,7 +82,7 @@ def build(local):
     result = []
     for src, name, dest in (("game.h", "glyphs", "storyFont"),
                             ("supplement.h", "dsCharacters", "roomFont")):
-        result.append("static const unsigned short " + dest + "[][16]={")
+        result.append("static const unsigned short " + dest + "Song[][16]={")
         source = glyph_table(local / src, name)
         mapped = 0
         for glyph in source:
@@ -91,5 +91,17 @@ def build(local):
             mapped += bool(rows)
             result.append("{" + ",".join(map(str, rows or fallback(glyph))) + "},")
         result.append("};")
+        result.append("static const unsigned short " + dest + "Dot[][16]={")
+        for glyph in source:
+            result.append("{" + ",".join(map(str, fallback(glyph))) + "},")
+        result.append("};")
         print(f"{dest}: {mapped}/{len(source)} menu glyphs")
+    # Keep the pinned menu atlas unchanged. Show both strikes side by side.
+    result.append("static const unsigned short fontLabels[][16]={")
+    by_char = {c: g for g, c in lookup.items()}
+    for c in "正文字体宋体点阵淳平":
+        result.append("{" + ",".join(map(str, strike(face, c))) + "},")
+    for c in "淳平":
+        result.append("{" + ",".join(map(str, fallback(by_char[c]))) + "},")
+    result.append("};")
     (local / "story_font.h").write_text("\n".join(result)+"\n", encoding="ascii")

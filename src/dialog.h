@@ -151,7 +151,7 @@ static void textPage(void) {
       bot = top;
       if (spoken >= STAIRS_LINE) {
         Speaker s = speakers[spoken - STAIRS_LINE];
-        int w = s.n > 3 ? s.n * CELL + 14 : 65;
+        int w = s.n > 3 ? s.n * textCell + 14 : 65;
         int right = 399 - w;
         int x = s.actor == PLAYER_ACTOR ? right : 1;
         for (int j = 0; j < LEN(cast); j++)
@@ -167,7 +167,7 @@ static void textPage(void) {
         panel(x, frameY-31, w, 32);
         const u16 *name = (const u16 *)(artAt(s.text));
         for (int j = 0; j < s.n; j++)
-          glyph(top, name[j], x + (w - s.n * CELL)/2 + j * CELL, frameY-22,
+          glyph(top, name[j], x + (w - s.n * textCell)/2 + j * textCell, frameY-22,
                 WHITE);
       } else {
         panel(334, frameY-31, 65, 32);

@@ -31,13 +31,13 @@ static void objectTitle(int index, int topY) {
 static void itemName(u16 *fb, int index, int cx, int y, int color, int full) {
   RoomModel m = roomModels[index];
   int n = full ? m.chars : low(12, m.chars);
-  if (n*CELL > (full ? 312 : 144)) {
+  if (n*textCell > (full ? 312 : 144)) {
     dsString(fb, m.name, n, cx-n*6, y, color);
     return;
   }
-  int left = cx - n*CELL/2;
+  int left = cx - n*textCell/2;
   for (int i = 0; i < n; i++)
-    dsLetter(fb, roomFont[dsText[m.name+i]], left + i*CELL, y-1, color);
+    dsLetter(fb, roomFont[dsText[m.name+i]], left + i*textCell, y-1, color);
 }
 static void caption(u16 *fb, const u8 *src, int x, int y, int c) {
   centeredMask(fb, src + 2, 40, x, y + 10, c);
