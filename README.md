@@ -6,6 +6,8 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text with Japanese voices by default. Use `-Image -Voice en` or `-Cia -Voice en` for English voices and separate saves. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
+[Beta 0.4.7 更新日志](CHANGELOG.md#beta-047) · 修复四叶叉腰时的嘴型和眨眼错位，日配、英配均生效。
+
 [Beta 0.4.6 更新日志](CHANGELOG.md#beta-046) · 修复赌场 2 号老虎机取卡，支持为 3DSX 和 CIA 选择英文配音。
 
 [Beta 0.4.5 更新日志](CHANGELOG.md#beta-045) · 在「系统设置 → 正文字体」中选择宋体或点阵。

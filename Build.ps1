@@ -57,6 +57,7 @@ try {
  $sd = $sd[0].FullName
  $missing = @('stairs', 'm10a', 'a11b', 'b11b') | Where-Object { !(Test-Path -LiteralPath "$sd/native999-$_.bin") }
  $import = $Reimport -or $missing -or !(Test-Path local/assets.bin) -or !(Test-Path local/opening_ship_020.avi) -or !(Test-Path local/game.h) -or
+    (Select-String -Quiet -SimpleMatch "{0,0,386,472,234,89}" -Path local/game.h) -or
     !(Select-String -Quiet -SimpleMatch "#define UI_BITMAP_STRIKES" -Path local/game.h) -or
     (Get-Item tools/save_layout.py).LastWriteTime -gt (Get-Item local/game.h).LastWriteTime -or
      !(Select-String -Quiet -SimpleMatch "#define REPLAY_M40A" -Path local/game.h) -or

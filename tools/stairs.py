@@ -53,17 +53,21 @@ def ds_table(name, stride):
     return rows, read, string
 
 
-def layouts(pc, off, index, decode):
+def layouts(pc, off, index, decode, *, primary=False):
     # Atlas descriptors are SIR1 entries. Match BOTH padded dimensions and
     # the exact occupied extent to avoid confusing similarly sized expressions.
     result = {}
     for key, entry in index.items():
         size = entry[2]
-        if size not in (128, 240, 320, 352):
+        if size not in (128, 240, 320, 352) and not (primary and size == 368):
             continue
         pc.seek(off + entry[0])
         buf = decode(pc.read(size), key)
-        if buf[:4] != b"SIR1" or buf[20:24] != b"base":
+        # Clover's akimbo sheet uses a correction layer as its base.
+        # Keep it in the primary bank only so the campaign bank retains
+        # its indices and uses the same pose for mirrored expressions.
+        corrected = size == 368 and buf[20:29] == b"syuuusei\0"
+        if buf[:4] != b"SIR1" or not (corrected or (size != 368 and buf[20:24] == b"base")):
             continue
         p = struct.unpack_from("<I", buf, 4)[0]
         parts = {}
@@ -71,6 +75,8 @@ def layouts(pc, off, index, decode):
             name = buf[s : buf.index(0, s)].decode("ascii")
             parts[name] = struct.unpack_from("<6i", buf, p + 8)
             p += 32
+        if corrected:
+            parts["base"] = parts.pop("syuuusei")
         w, h = (max(a[j] + a[j + 2] for a in parts.values()) for j in range(2))
         result.setdefault(((w + 15) & ~15, (h + 15) & ~15, w, h), []).append(parts)
     return result
@@ -126,26 +132,6 @@ def portraits(cast, resource, metadata, token, store, array, extend, previous):
         role = read(table[who] + 4)
         name = string(role + 12 * (index % 50)).decode("ascii")
         im = Image.open(io.BytesIO(resource("/cha/" + name + ".png"))).convert("RGBA")
-        if name == "yotuba_akire" and im.size == (400, 624):
-            # This atlas has an opaque backing behind its facial cells. Its
-            # occupied extent differs from the standard transparent sheets.
-            key = im.size + im.getbbox()[2:]
-            metadata.setdefault(
-                key,
-                [
-                    dict(
-                        base=(0, 0, 386, 472, 234, 89),
-                        **{
-                            f"eye{k + 1}": (0, 472 + k * 28, 63, 28, 392, 185)
-                            for k in range(3)
-                        },
-                        **{
-                            f"mouth{k + 1}": (0, 556 + k * 22, 31, 22, 408, 221)
-                            for k in range(3)
-                        },
-                    )
-                ],
-            )
         w, raw, parts = actor_sheet(im, metadata)
         pos = store(raw)
         ranges[(token(who), index)] = (pos, len(raw))

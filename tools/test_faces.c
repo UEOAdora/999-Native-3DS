@@ -27,10 +27,19 @@ static void overlay(Part body, Part cell, int width) {
 }
 int main(int argc, char **argv) {
   assert(argc == 2);
+  int akimbo = 0;
   const char *names[] = {"stairs", "m10a", "a11b", "b11b", "world"};
   for (int i = 0; i < LEN(poses); i++) {
     Pose p = poses[i];
     const Part *b = parts + p.first;
+    if (p.who == 312 && p.expression % 50 == 1) {
+      ++akimbo;
+      assert(b->w == 386 && b->h == 472);
+      for (int k = 1; k <= 3; ++k) {
+        assert(b[k].x - b->x == 181 && b[k].y - b->y == 135);
+        assert(b[k+3].x - b->x == 159 && b[k+3].y - b->y == 99);
+      }
+    }
     int bank = p.pos >= 0x40000000 ? 4 : p.pos / HALL_BANK;
     char path[1024];
     snprintf(path, sizeof path, "%s/native999-%s.bin", argv[1], names[bank]);
@@ -63,6 +72,7 @@ int main(int argc, char **argv) {
     composeFace(atlas, p.width, b, &state, 0, 0);
     assert(!memcmp(atlas, original, p.bytes));
   }
+  assert(akimbo);
   printf("%d poses, %d eye/mouth combinations, all atlas restores OK\n",
          LEN(poses), LEN(poses) * 9);
 }

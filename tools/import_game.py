@@ -596,7 +596,7 @@ prior_cast = compile_stairs(
     textbuf,
     glyphmap,
     font,
-    layouts(pc, off, idx, res.crypt),
+    layouts(pc, off, idx, res.crypt, primary=True),
 )
 from world import compile_world
 
