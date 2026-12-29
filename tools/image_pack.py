@@ -118,12 +118,13 @@ def smdh():
         return (local / "release-art/icon.icn").read_bytes()
     from legacy_pack import hd, master, LZ
     from legacy_art import pack
+    suffix = "（英配）" if os.environ.get("NATIVE999_VOICE") == "en" else ""
     icon = bytearray(0x36C0)
     icon[:4] = b"SMDH"
     for i in range(16):
         for offset, t in [
-            (0, "999  极限脱出"),
-            (0x80, "极限脱出  9小时 9人 9扇门"),
+            (0, "999  极限脱出" + suffix),
+            (0x80, "极限脱出  9小时 9人 9扇门" + suffix),
             (0x180, "Nonary • 3DS"),
         ]:
             raw = t.encode("utf-16le")

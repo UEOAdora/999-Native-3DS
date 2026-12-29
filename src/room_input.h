@@ -1,5 +1,6 @@
 #pragma once
 #include "room_hud.h"
+#include "slot_ids.h"
 
 // 1 left, 2 right, 3 back. Only actions in the current view are usable.
 static int roomArrow(int dir) {
@@ -78,6 +79,22 @@ static int roomPick(int x, int y, const Hit **match) {
         best = j;
         rank = area;
         break;
+      }
+    }
+  }
+  // The original hit polygon covers the key, not the displayed card. Tapping
+  // the payout tray runs the same DS pickup event. Keep the card outline
+  // and let the existing arrow handling take precedence over the tray.
+  if (!cabin && best >= 0 && options[best] == HUD_SLOT_TRAY) {
+    for (int j = 0; j < nopt; j++) {
+      if (options[j] != HUD_SLOT_CARD) continue;
+      for (int i = first; i < end && list[i].view == index; i++) {
+        const Hit *h = list + i;
+        if (h->fn == HUD_SLOT_CARD && h->count >= 3 && h->layer >= 0 &&
+            world.layers[h->layer]) {
+          *match = h;
+          return j;
+        }
       }
     }
   }
@@ -167,9 +184,17 @@ static void drawFlash(void) {
     return;
   const Hit *h = flash.shape;
   const Point *path = (mode == LOOK ? points : roomPoints) + h->start;
+  int count = h->count;
+  if (mode == EXPLORE && h->fn == HUD_SLOT_CARD) {
+    // The DS event collects both items, but the PC overlay shows only the
+    // foreshortened card at the left edge of the open tray.
+    static const Point card[] = {{108,201}, {124,196}, {132,211}, {113,211}};
+    path = card;
+    count = LEN(card);
+  }
   for (int edge = 1; edge >= 0; edge--) {
-    Point a = path[h->count - 1];
-    for (int i = 0; i < h->count; i++) {
+    Point a = path[count - 1];
+    for (int i = 0; i < count; i++) {
       Point b = path[i];
       int dx = abs(b.x - a.x), dy = -abs(b.y - a.y);
       int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;

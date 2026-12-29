@@ -67,8 +67,14 @@ static void checkIndexes(void) {
          LEN(roomViews), checks, maxLayers, maxActions);
 }
 static void checkSaveVersions(void) {
+#ifdef VOICE_EN
+  const u32 original[] = {515211079u, 515211079u, 515211079u, 3523466808u,
+                          88258070u, 2553597859u, 4285890481u, 3332645263u};
+  assert(strstr(saveName(0), "native999-eng-"));
+#else
   const u32 original[] = {1808753840u, 1808753840u, 1808753840u, 2017229523u,
                           1832548813u, 2564648710u, 4275137407u, 3979104823u};
+#endif
   int fd;
   u32 put;
   assert(!openSlot(&fd, saveName(0), FS_OPEN_CREATE));
@@ -82,7 +88,7 @@ static void checkSaveVersions(void) {
     s.version = 3181410559u;
     s.checksum = checkSave(&s);
     assert(!storeSlot(fd, &put, &s, sizeof s));
-    assert(readSlot(0) == (chapter < STAIRS));
+    assert(readSlot(0) == (chapter < STAIRS && original[0] == 1808753840u));
     s.checksum ^= 1;
     assert(!storeSlot(fd, &put, &s, sizeof s) && !readSlot(0));
     s.version = 42;
@@ -92,7 +98,7 @@ static void checkSaveVersions(void) {
   assert(!compatibleSaveVersion(-1, 3181410559u));
   assert(!compatibleSaveVersion(WORLD + 1, 0));
   resetTestSlots();
-  puts("Save versions: original and rebuilt A01 accepted, invalid records rejected");
+  puts("Save versions: expected layout accepted, incompatible records rejected");
 }
 int main(int argc, char **argv) {
   worldReady = stairsReady = doorsReady = hallReady = 1;

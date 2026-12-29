@@ -1,10 +1,12 @@
 # 999 Native 3DS
 
-在 Azahar 中体验《极限脱出 9小时 9人 9扇门》的双屏叙事。程序在本地读取玩家自备的 NDS 汉化版和 PC 版，使用 NDS 的剧情分支、触摸调查和终盘数独，配合 PC 版的高清场景、角色立绘与日语配音。
+在 Azahar 中体验《极限脱出 9小时 9人 9扇门》的双屏叙事。程序在本地读取玩家自备的 NDS 汉化版和 PC 版，使用 NDS 的剧情分支、触摸调查和终盘数独，配合 PC 版的高清场景、角色立绘与日语或英语配音。
 
 **这里仅提供非官方项目源码和构建说明。** 仓库不提供游戏镜像、游戏文本包、汉化补丁、语音、音乐、图片、视频、存档、模拟器或可直接运行的游戏。请只使用有权使用的副本，勿上传或分发生成的游戏文件。原作与汉化内容的权利归各自权利人所有。
 
-> **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text and Japanese voices. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
+> **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text with Japanese voices by default. Use `-Image -Voice en` or `-Cia -Voice en` for English voices and separate saves. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
+
+[Beta 0.4.6 更新日志](CHANGELOG.md#beta-046) · 修复赌场 2 号老虎机取卡，支持为 3DSX 和 CIA 选择英文配音。
 
 [Beta 0.4.5 更新日志](CHANGELOG.md#beta-045) · 在「系统设置 → 正文字体」中选择宋体或点阵。
 
@@ -31,7 +33,7 @@
 
 已测试 Windows x64、Python 3.12 和 Azahar 2127.1.1（DSP HLE）。默认单文件版为 3DSX，另可构建实验性 CIA。CIA 已在 Azahar 验证安装和启动，尚未在 3DS 实机验证。
 
-**可选 CIA 构建**　完成下方环境准备后，把 [makerom 0.19.0](https://github.com/3DSGuy/Project_CTR/releases/tag/makerom-v0.19.0) 和 [bannertool 1.2.3](https://github.com/carstene1ns/3ds-bannertool/releases/tag/1.2.3) 的可执行文件放在 `local/cia/` 或 PATH。使用 64 位工具，运行 `./Build.ps1 -Cia` 生成 `local/999-Native.cia`。在 Azahar 中使用「安装 CIA」，再从已安装的应用启动。该版本与正式 3DSX 共用同一张模拟 SD 卡上的存档和设置，切换前建议备份。不要分发生成包。
+**可选 CIA 构建**　完成下方环境准备后，把 [makerom 0.19.0](https://github.com/3DSGuy/Project_CTR/releases/tag/makerom-v0.19.0) 和 [bannertool 1.2.3](https://github.com/carstene1ns/3ds-bannertool/releases/tag/1.2.3) 的可执行文件放在 `local/cia/` 或 PATH。使用 64 位工具，运行 `./Build.ps1 -Cia` 生成 `local/999-Native.cia`。在 Azahar 中使用「安装 CIA」，再从已安装的应用启动。该版本与同配音的正式 3DSX 共用同一张模拟 SD 卡上的存档和设置，切换前建议备份。不要分发生成包。
 
 1. 把本仓库和 [999-Nonary-Integrator](https://github.com/UEOAdora/999-Nonary-Integrator) 克隆到同一父目录。后者提供脚本解析、资源读取和语音对齐表。
 2. 同级新建 `NDS`，放入日版底本的 ACG 汉化镜像。版本必须匹配相邻项目 `resources.py` 的 `ROM_SHA`。同级 `ZETNG` 放入 PC 游戏目录，工具会按 `ze1_data.bin` 查找并校验资源。当前 3DS 构建只验证过这一组输入。
@@ -63,6 +65,8 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe tools\image_pack.py --verify local\999-Standalone.3dsx
 .\Play.cmd
 ```
+
+默认日配（`-Voice jp`）。中文界面搭配英文配音可运行 `./Build.ps1 -Image -Voice en` 或 `./Build.ps1 -Cia -Voice en`。两种语言的构建输出文件名相同，切换前请另存成品，建议分别使用独立构建目录。英配 CIA 使用独立应用 ID。英配存档以 `native999-eng-` 开头，日配以 `native999-a01-` 开头。同一配音的 3DSX 与 CIA 在同一模拟 SD 卡上共用进度，请先备份。
 
 后续仅改运行时代码时可用 `./Build.ps1 -Image` 复用缓存。构建脚本也接受 `-Python` 和 `-Zig` 指定工具路径。单文件版约 3.29 GiB，内含个人本地导入的资源，请勿提交至 Git。
 

@@ -100,7 +100,9 @@ def pack(kind, make):
     out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf8")
 
 
-def audio(put):
+def audio(put, language=None):
+    import os
+    language = language or os.environ.get("NATIVE999_VOICE", "jp")
     _, fh, off, idx = open_pc()
     bank = res.bank
     bank.SAMPLE_RATE = 32728
@@ -112,15 +114,15 @@ def audio(put):
         for i, ref in mapping.get("scr/" + n + ".fsb", {}).items():
             row = plan[int(ref[4:])]
             parts = [
-                bank.resolve_archive_message((off, idx), m, "jp")
+                bank.resolve_archive_message((off, idx), m, language)
                 for m in bank.alignment_message_ids(row)
             ]
-            samples, _ = bank.compose_voice_pcm(fh, row, "jp", parts, silence)
+            samples, _ = bank.compose_voice_pcm(fh, row, language, parts, silence)
             if len(samples):
                 clips[n + ":" + i] = (put(samples.tobytes()), len(samples))
         print(n, len(clips), flush=True)
     fh.close()
-    return {"clips": clips}
+    return {"clips": clips, "language": language}
 
 
 def images(put):

@@ -229,6 +229,14 @@ def build():
                   if db["tokens"][row[0]] == "~B21" and
                   db["tokens"][row[1]] == "@home_04" and row[5] == obj)
         header.append(f"#define HUD_{label} {index}")
+    # Identify the second machine by the DS script, not its position in a table.
+    slot_ids = []
+    for label, name in (("SLOT_TRAY", "配当受け取り口"), ("SLOT_CARD", "２のカード")):
+        index, = (j for j, row in enumerate(db["actions"])
+                  if db["tokens"][row[0]] == "~B12" and
+                  db["tokens"][row[1]] == "@スロット２番機" and row[5] == name)
+        slot_ids.append(f"#define HUD_{label} {index}")
+    (local / "slot_ids.h").write_text("\n".join(slot_ids)+"\n", encoding="ascii")
     names = first + [db["tokens"][i[1]] for i in db["items"]]
     header.append(f"#define HUD_ITEMS {len(data)//2}")
     header.append(f"#define HUD_COUNT {len(names)}")

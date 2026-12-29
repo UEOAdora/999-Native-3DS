@@ -55,9 +55,18 @@ def main():
         rom.mkdir()
         with (rom / "data.bin").open("wb") as data:
             write_volume(data)
+        rsf = root / "tools/native999.rsf"
+        if os.environ.get("NATIVE999_VOICE") == "en":
+            # Allow both regional audio builds to coexist on the HOME menu.
+            text = rsf.read_text(encoding="utf8")
+            if text.count("UniqueId: 0xF999A") != 1:
+                raise ValueError("Unexpected title ID in native999.rsf")
+            rsf = work / "english.rsf"
+            rsf.write_text(text.replace("UniqueId: 0xF999A", "UniqueId: 0xF999B")
+                           .replace("CTR-P-N999", "CTR-P-E999"), encoding="utf8")
         output = work / "native.cia"
         subprocess.run([
-            makerom, "-f", "cia", "-target", "t", "-rsf", root / "tools/native999.rsf",
+            makerom, "-f", "cia", "-target", "t", "-rsf", rsf,
             "-elf", local / "main.elf", "-icon", "icon.icn", "-banner", "banner.bnr",
             "-DAPP_ROMFS=romfs", "-o", output, "-v"
         ], cwd=work, check=True)

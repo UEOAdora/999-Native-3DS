@@ -1,6 +1,7 @@
 """Compile the supplied ACG A01 scripts to a small, branch-preserving IR."""
 
 import io
+import os
 
 import numpy as np
 from data import re, res, rom, root, script, story, struct
@@ -130,6 +131,10 @@ bank.SAMPLE_RATE = 32728  # use the native 3DS DSP rate for the voice-only impor
 mapping = res.meta("mapping")
 plan = res.meta("plan")
 voices = [(0, 0)]
+language = os.environ.get("NATIVE999_VOICE", "jp")
+if language not in ("jp", "en"):
+    raise ValueError(language)
+emit(f"#define VOICE_{language.upper()} 1")
 
 
 def voice(n, i, store=blob, custom=None):
@@ -142,36 +147,50 @@ def voice(n, i, store=blob, custom=None):
         else {"pc_message_id": custom, "message_count": "1"}
     )
     parts = [
-        bank.resolve_archive_message((off, idx), m, "jp")
+        bank.resolve_archive_message((off, idx), m, language)
         for m in bank.alignment_message_ids(row)
     ]
     pcm, _ = bank.compose_voice_pcm(
-        pc, row, "jp", parts, np.zeros(round(bank.SAMPLE_RATE * 0.065), np.int16)
+        pc, row, language, parts, np.zeros(round(bank.SAMPLE_RATE * 0.065), np.int16)
     )
-    if custom == "A01e_020_080_04_10":
-        # PC adds a reply to an extra question before the original DS line.
-        pcm = pcm[round(bank.SAMPLE_RATE * 2.18) :]
-    # Cut only at pauses in the JP takes. The DS splits a sentence in
-    # two pages and omits the PC-only end of two later remarks.
-    if custom == "M10a_050_040_03_10":
-        cut = round(bank.SAMPLE_RATE * 2.37)
-        pcm = pcm[:cut] if i == 12 else pcm[cut:]
-    if custom == "M10a_110_190_01_10":
-        pcm = pcm[: round(bank.SAMPLE_RATE * 2.0)]
-    if custom == "M10a_130_020_02_20":
-        pcm = pcm[: round(bank.SAMPLE_RATE * 2.97)]
-    # Dialogue in the two versions differs. Remove additions after pauses,
-    # and split the two-room request across the two DS text pages.
-    if custom == "A11b_030_100_03_10":
-        pcm = pcm[: round(bank.SAMPLE_RATE * 2.66)]
-    if custom == "A11b_040_110_04_10":
-        pcm = pcm[: round(bank.SAMPLE_RATE * 1.23)]
-    if custom == "A11b_040_110_05_10":
-        pcm = pcm[: round(bank.SAMPLE_RATE * 0.56)]
-    if custom == "A11b_040_200_04_10":
-        cut = round(bank.SAMPLE_RATE * 2.61)
-        pcm = pcm[:cut] if i == 181 else pcm[cut:]
-    assert 0 < len(pcm) <= 300000, (n, i, len(pcm))
+    if language == "en":
+        # English takes have different pauses. Preserve whole single-page
+        # takes when the PC line cannot be cut cleanly between words.
+        split = {"M10a_050_040_03_10": (12, 3.66),
+                 "A11b_040_200_04_10": (181, 1.53)}
+        if custom in split:
+            first, seconds = split[custom]
+            cut = round(bank.SAMPLE_RATE * seconds)
+            pcm = pcm[:cut] if i == first else pcm[cut:]
+        end = {"M10a_130_020_02_20": 2.53, "A11b_030_100_03_10": 2.06,
+               "A11b_040_110_04_10": 1.57}
+        if custom in end:
+            pcm = pcm[:round(bank.SAMPLE_RATE * end[custom])]
+    else:
+        if custom == "A01e_020_080_04_10":
+            # PC adds a reply to an extra question before the original DS line.
+            pcm = pcm[round(bank.SAMPLE_RATE * 2.18) :]
+        # Cut only at pauses in the JP takes. The DS splits a sentence in
+        # two pages and omits the PC-only end of two later remarks.
+        if custom == "M10a_050_040_03_10":
+            cut = round(bank.SAMPLE_RATE * 2.37)
+            pcm = pcm[:cut] if i == 12 else pcm[cut:]
+        if custom == "M10a_110_190_01_10":
+            pcm = pcm[: round(bank.SAMPLE_RATE * 2.0)]
+        if custom == "M10a_130_020_02_20":
+            pcm = pcm[: round(bank.SAMPLE_RATE * 2.97)]
+        # Dialogue in the two versions differs. Remove additions after pauses,
+        # and split the two-room request across the two DS text pages.
+        if custom == "A11b_030_100_03_10":
+            pcm = pcm[: round(bank.SAMPLE_RATE * 2.66)]
+        if custom == "A11b_040_110_04_10":
+            pcm = pcm[: round(bank.SAMPLE_RATE * 1.23)]
+        if custom == "A11b_040_110_05_10":
+            pcm = pcm[: round(bank.SAMPLE_RATE * 0.56)]
+        if custom == "A11b_040_200_04_10":
+            cut = round(bank.SAMPLE_RATE * 2.61)
+            pcm = pcm[:cut] if i == 181 else pcm[cut:]
+    assert 0 < len(pcm) <= 16 * bank.SAMPLE_RATE, (n, i, len(pcm))
     voices.append((store(pcm.tobytes()), len(pcm)))
     return len(voices) - 1
 

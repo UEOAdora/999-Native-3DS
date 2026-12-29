@@ -1,6 +1,7 @@
 param(
  [switch]$Image,
  [switch]$Cia,
+ [ValidateSet("jp","en")][string]$Voice="jp",
  [switch]$JourneyRun,
  [switch]$CaptureRun,
  [switch]$TestRun,
@@ -23,11 +24,14 @@ param(
  [string]$Zig
 )
 $ErrorActionPreference='Stop'
+$oldVoice = $env:NATIVE999_VOICE
 $oldHD = $env:NATIVE999_HD
 $oldPinned = $env:NATIVE999_PINNED
 Push-Location $PSScriptRoot
 try {
  $env:PYTHONUTF8=1
+ $Voice = $Voice.ToLowerInvariant()
+ $env:NATIVE999_VOICE=$Voice
  $env:NATIVE999_HD = $null
  $env:NATIVE999_PINNED = $null
  $hdTag = 'none'
@@ -58,8 +62,21 @@ try {
      !(Select-String -Quiet -SimpleMatch "#define REPLAY_M40A" -Path local/game.h) -or
      !(Select-String -Quiet -SimpleMatch "#define B11B_TAG" -Path local/game.h) -or
      !(Select-String -Quiet -SimpleMatch "#define DS_POINTER" -Path local/game.h)
+ $voiceChanged = $false
+ if(Test-Path local/speech.json){
+  $cachedVoice = (Get-Content local/speech.json -Raw | ConvertFrom-Json).language
+  if(!$cachedVoice){$cachedVoice="jp"}
+  $voiceChanged = $cachedVoice -ne $Voice
+ }
+ if(Test-Path local/game.h){
+  $compiledEnglish = Select-String -Quiet -SimpleMatch "#define VOICE_EN 1" -Path local/game.h
+  if($compiledEnglish -ne ($Voice -eq 'en')){$import=$true}
+ }
+ if($Voice -eq 'en' -and (Test-Path local/pinned-art.json) -and !$Illustrated -and !$SuperResolution){
+  throw "The pinned Japanese RomFS contains voice data. Use a separate local import for English."
+ }
  foreach($kind in @("world","speech")){
-  if(!(Test-Path "$sd/native999-$kind.bin") -or !(Test-Path "local/$kind.json")){
+  if(($kind -eq "speech" -and $voiceChanged) -or !(Test-Path "$sd/native999-$kind.bin") -or !(Test-Path "local/$kind.json")){
     & $Python tools/world_assets.py $kind
     if($LASTEXITCODE){ throw "Failed to import $kind" }
     $import=$true
@@ -217,4 +234,4 @@ if($LASTEXITCODE){throw 'link'}
   if($LASTEXITCODE){throw "Image assembly failed"}
  }else{Copy-Item local/999.3dsx "local/$name" -Force}
  Get-Item "local/$name" | Select-Object FullName,Length
-}finally{ $env:NATIVE999_HD=$oldHD; $env:NATIVE999_PINNED=$oldPinned; Pop-Location }
+}finally{ $env:NATIVE999_VOICE=$oldVoice; $env:NATIVE999_HD=$oldHD; $env:NATIVE999_PINNED=$oldPinned; Pop-Location }

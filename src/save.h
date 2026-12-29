@@ -16,6 +16,8 @@
 #define SAVE_BASE "/native999-test-stairs-"
 #elif defined(TEST_RUN)
 #define SAVE_BASE "/native999-test-a01-"
+#elif defined(VOICE_EN)
+#define SAVE_BASE "/native999-eng-"
 #else
 #define SAVE_BASE "/native999-a01-"
 #endif
