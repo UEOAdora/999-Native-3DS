@@ -35,6 +35,10 @@
 
 已测试 Windows x64、Python 3.12 和 Azahar 2127.1.1（DSP HLE）。默认单文件版为 3DSX，另可构建实验性 CIA。CIA 已在 Azahar 验证安装和启动，尚未在 3DS 实机验证。
 
+**音频启动排查**　程序优先使用 libctru 加载本机 DSP 组件。实机缺少组件时会尝试静音运行。若启动后无声，请检查 SD 卡上的 `/3ds/dspfirm.cdc` 是否为本机正常导出的文件。模拟器专用的占位数据仅在识别到 Citra 或 Azahar 且找不到组件时使用。
+
+如遇 ARM11 异常，请记录是在安装器写入期间、选中 HOME 图标时，还是启动后发生，并保留安装器名称、配音版本、文件校验值和按 A 保存的崩溃转储。若游戏尚未启动，游戏内音频初始化尚未执行。
+
 **可选 CIA 构建**　完成下方环境准备后，把 [makerom 0.19.0](https://github.com/3DSGuy/Project_CTR/releases/tag/makerom-v0.19.0) 和 [bannertool 1.2.3](https://github.com/carstene1ns/3ds-bannertool/releases/tag/1.2.3) 的可执行文件放在 `local/cia/` 或 PATH。使用 64 位工具，运行 `./Build.ps1 -Cia` 生成 `local/999-Native.cia`。在 Azahar 中使用「安装 CIA」，再从已安装的应用启动。该版本与同配音的正式 3DSX 共用同一张模拟 SD 卡上的存档和设置，切换前建议备份。不要分发生成包。
 
 1. 把本仓库和 [999-Nonary-Integrator](https://github.com/UEOAdora/999-Nonary-Integrator) 克隆到同一父目录。后者提供脚本解析、资源读取和语音对齐表。

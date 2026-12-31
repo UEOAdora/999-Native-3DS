@@ -505,6 +505,7 @@ static void button(u32 k) {
 #endif
 #endif
 #endif
+#include "audio_init.h"
 int main(void) {
   gfxInitDefault();
   note("boot");
@@ -512,18 +513,7 @@ int main(void) {
     note("gpu-error");
     return 2;
   }
-#ifdef CIA_BUILD
-  // Prefer libctru's normal component loader on a console.
-  Result dsp = ndspInit();
-  audio = R_SUCCEEDED(dsp);
-  if (!audio && R_DESCRIPTION(dsp) == RD_NOT_FOUND)
-#endif
-  {
-    // Azahar HLE ignores the component contents.
-    static const u32 hle[4] = {0};
-    ndspUseComponent(hle, sizeof hle, 0xff, 0xff);
-    audio = R_SUCCEEDED(ndspInit());
-  }
+  audio = initGameAudio();
   if (audio) {
     buffer = linearAlloc(MAX_SPEECH * 2);
     if (!buffer)
