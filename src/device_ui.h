@@ -205,8 +205,16 @@ static void drawBoard(void) {
   } else if (device == MINI_B32_LOCKINGDEVICE1) {
     for (int j = 0; j < 9; j++)
       boardNumber(40 + 30 * j, 1, j + 1, board[j + 9] ? GOLD : SEA);
-    for (int j = 0; j < used; j++)
-      boardNumber(64 + 34 * j + (j >= 3 ? 22 : 0), 24, board[j], WHITE);
+    for (int j = 0; j < 6; j++) {
+      int x = 64 + 34 * j + (j >= 3 ? 22 : 0);
+      box(bot, x - 11, 46, 22, 2, wrong ? 0xf800 : j < used ? AQUA : SEA);
+      if (j < used)
+        boardNumber(x, 24, board[j], WHITE);
+    }
+    if (wrong) {
+      box(bot, 0, 0, 320, 23, INK);
+      centerText(bot, W_UI_24, 160, 1, GOLD);
+    }
   } else if (device == MINI_B32_LOCKINGDEVICE2) {
     centerText(bot, switchLabels[41], 160, 12, AQUA);
   } else if (device == MINI_B32_OSHIGURUMA) {
@@ -244,7 +252,7 @@ static void drawBoard(void) {
     } else if (device==MINI_B32_LOCKINGDEVICE2 || device==MINI_A41_BOOKSHELF)
       outline(bot,x,y,w,h,SEA);
   }
-  if (wrong) {
+  if (wrong && device != MINI_B32_LOCKINGDEVICE1) {
     box(bot, 0, 0, 320, 47, INK);
     centerText(bot, W_UI_24, 160, 13, GOLD);
   }

@@ -54,6 +54,15 @@ static void advance(void) {
     stageTick(1);
     delay = waitTrack = 0;
     run();
+#ifndef MATRIX_RUN
+    // Offline playback skips elapsed frames, including the final fade tick.
+    for (int j = 0; j < 2; ++j)
+      if (fade[j]) {
+        shade[j] = fadeGoal[j];
+        fade[j] = 0;
+        if (!j) fromPicture = -1;
+      }
+#endif
   }
   mode = ERROR;
 }

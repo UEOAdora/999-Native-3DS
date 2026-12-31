@@ -350,7 +350,11 @@ static void extendedStep(int submit) {
         }
       if (used < 6)
         board[used++] = i + 1;
-    } else if (used == 6) {
+      else
+        wrong = 1;
+    } else if (used != 6) {
+      wrong = 1; // Keep the partial group and lamp state available for correction.
+    } else {
       for (int j = 0; j < 2; j++)
         board[8 + rootOf(rowSum(j))] ^= 1;
       used = 0;

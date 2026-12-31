@@ -75,6 +75,17 @@ static int solve(int d) {
         press(slot, 0);
     }
   } else if (d == MINI_B32_LOCKINGDEVICE1) {
+    int lamps[9];
+    memcpy(lamps, board + 9, sizeof lamps);
+    press(0, 0);
+    press(0, 1);
+    assert(wrong && used == 1 && board[0] == 1 && same(lamps, board + 9, 9));
+    for (int j = 1; j <= 6; ++j)
+      press(j, 0);
+    assert(wrong && used == 6 && same(lamps, board + 9, 9));
+    press(0, 0);
+    assert(!wrong && used == 5 && board[0] == 2);
+    resetDevice();
     const char *s = "127389129346149258124359";
     for (int j = 0; s[j]; j++) {
       press(s[j] - '1', 0);

@@ -238,6 +238,9 @@ def build():
                   if db["tokens"][row[0]] == "~B12" and
                   db["tokens"][row[1]] == "@スロット２番機" and row[5] == name)
         slot_ids.append(f"#define HUD_{label} {index}")
+    for label, token in (("EXIT_PANEL", "@出口ロック装置"), ("LID", "@蓋開いた"),
+                         ("OPEN234", "@ロック解除234"), ("OPEN567", "@ロック解除567")):
+        slot_ids.append(f"#define HUD_{label} {db['tokens'].index(token)}")
     (local / "slot_ids.h").write_text("\n".join(slot_ids)+"\n", encoding="ascii")
     names = first + [db["tokens"][i[1]] for i in db["items"]]
     header.append(f"#define HUD_ITEMS {len(data)//2}")

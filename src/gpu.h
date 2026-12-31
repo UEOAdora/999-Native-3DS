@@ -1,4 +1,5 @@
 #include <citro2d.h>
+#include "casino_layers.h"
 static C3D_RenderTarget *screens[2];
 static u64 gearHold;
 enum { GEAR_SMALL = 92, GEAR_LARGE = 144 };
@@ -133,7 +134,7 @@ static int applyLayers(void *dst, int pic, int bytes) {
     return 1;
   for (int i = layerStart(pic); i >= 0; i = nextLayer[i]) {
     RoomLayer l = roomLayers[i];
-    if (!world.layers[i])
+    if (!panelVisible(pic, i))
       continue;
     int offset = 0;
     for (int k = 0; k < LEN(clueLayers); k++)
@@ -170,7 +171,7 @@ static u32 visibleLayers(int id) {
     int pic = worldTex(id);
     u32 value = 0;
     for (int i = layerStart(pic); i >= 0; i = nextLayer[i])
-      value = value * 31 + world.layers[i];
+      value = value * 31 + panelVisible(pic, i);
     return value;
   }
   if (stage != 1)
