@@ -1,5 +1,6 @@
 """Package a homebrew CIA with a private single-file RomFS staging area."""
 import os
+import sys
 import shutil
 import tempfile
 import subprocess
@@ -47,14 +48,19 @@ def tool(name):
 
 def main():
     makerom, banner = tool("makerom"), tool("bannertool")
-    build()
+    split = sys.argv[1:] == ['--split']
+    if not split:
+        build()
     with tempfile.TemporaryDirectory(dir=local) as tmp:
         work = Path(tmp)
         metadata(work, banner)
         rom = work / "romfs"
         rom.mkdir()
         with (rom / "data.bin").open("wb") as data:
-            write_volume(data)
+            if split:
+                data.write(b"N999SD01")
+            else:
+                write_volume(data)
         rsf = root / "tools/native999.rsf"
         if os.environ.get("NATIVE999_VOICE") == "en":
             # Allow both regional audio builds to coexist on the HOME menu.
@@ -70,9 +76,10 @@ def main():
             "-elf", local / "main.elf", "-icon", "icon.icn", "-banner", "banner.bnr",
             "-DAPP_ROMFS=romfs", "-o", output, "-v"
         ], cwd=work, check=True)
-        if not cache.stat().st_size < output.stat().st_size < 2**32:
+        low, high = (0, 128 << 20) if split else (cache.stat().st_size, 2**32)
+        if not low < output.stat().st_size < high:
             raise ValueError("Unexpected CIA size")
-        output.replace(local / "999-Native.cia")
+        output.replace(local / ("999-Split.cia" if split else "999-Native.cia"))
 
 
 if __name__ == "__main__":

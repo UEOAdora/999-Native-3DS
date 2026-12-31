@@ -6,6 +6,40 @@ static void dspText(u16 *fb, const DspLabel *label, int center, int y, int color
       if (label->bits[j][x/8] & (128 >> (x%8)))
         pixel(fb, left+x, y+j, color);
 }
+static void presentStartup(void) {
+  for (int i = 0; i < 2; i++) {
+    int w = i ? 320 : 400;
+    C3D_TexFlush(uiTex + i);
+    C2D_TargetClear(screens[i], C2D_Color32(0, 0, 0, 255));
+    C2D_Flush();
+    C3D_FrameDrawOn(screens[i]);
+    C2D_SceneSize(240, w, true);
+    draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
+  }
+  C3D_FrameEnd(0);
+}
+#ifdef SPLIT_CIA
+static void sdWarning(void) {
+  beginUI();
+  box(top, 0, 0, 400, 240, INK);
+  box(bot, 0, 0, 320, 240, INK);
+#ifdef VOICE_EN
+  dspText(top, &dsp_sd_en, 200, 54, GOLD);
+#else
+  dspText(top, &dsp_sd_jp, 200, 54, GOLD);
+#endif
+  dspText(top, &dsp_sd_path, 200, 108, AQUA);
+  dspText(top, &dsp_sd_help, 200, 162, WHITE);
+  dspText(bot, &dsp_sd_back, 160, 110, WHITE);
+  presentStartup();
+  while (aptMainLoop()) {
+    hidScanInput();
+    if (hidKeysDown() & KEY_B)
+      break;
+    gspWaitForVBlank();
+  }
+}
+#endif
 static void drawDspWarning(enum AudioStatus status, int retried) {
   const DspLabel *reason[] = {NULL, &dsp_missing, &dsp_read, &dsp_invalid,
                               &dsp_hash, &dsp_failed};
@@ -29,16 +63,7 @@ static void drawDspWarning(enum AudioStatus status, int retried) {
     dspText(bot, i ? &dsp_mute : &dsp_retry, 160, y+16, i ? WHITE : GOLD);
   }
   dspText(bot, &dsp_note, 160, 197, AQUA);
-  for (int i = 0; i < 2; i++) {
-    int w = i ? 320 : 400;
-    C3D_TexFlush(uiTex + i);
-    C2D_TargetClear(screens[i], C2D_Color32(0, 0, 0, 255));
-    C2D_Flush();
-    C3D_FrameDrawOn(screens[i]);
-    C2D_SceneSize(240, w, true);
-    draw(uiTex + i, 0, 0, w, 240, 0, 0, w, 240);
-  }
-  C3D_FrameEnd(0);
+  presentStartup();
 }
 static int startAudio(void) {
   int retried = 0;

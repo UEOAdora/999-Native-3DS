@@ -1,6 +1,8 @@
 param(
  [switch]$Image,
  [switch]$Cia,
+ [switch]$SplitCia,
+ [string]$DataRoot="local/sdmc",
  [ValidateSet("jp","en")][string]$Voice="jp",
  [switch]$JourneyRun,
  [switch]$CaptureRun,
@@ -40,6 +42,7 @@ try {
   $hdTag = (Get-FileHash -LiteralPath local/legacy-gen/checked.json).Hash.ToLowerInvariant()
   $env:NATIVE999_HD = $hdTag
  }
+ if($SplitCia){$Cia=$true}
  if($Cia){$Image=$true}
  if (!$Python) {
   $Python = if (Test-Path .venv/Scripts/python.exe) { (Resolve-Path .venv/Scripts/python.exe).Path }
@@ -192,6 +195,11 @@ try {
    $env:NATIVE999_PINNED = '1'
    $flags+='-DPINNED_ART'
   }
+  if($SplitCia){
+   & $Python tools/sd_pack.py $DataRoot
+   if($LASTEXITCODE){throw "SD data assembly failed"}
+   $flags+="-DSPLIT_CIA"
+  }
   $flags+="-DIMAGE_BUILD"
  }
  if($JourneyRun){$flags+="-DJOURNEY_RUN"}
@@ -227,7 +235,11 @@ if($LASTEXITCODE){throw 'link'}
  if($CaptureRun){$name="999-Capture.3dsx"}
  if($FaceRun){$name="999-Faces.3dsx"}
  if($MatrixRun){$name="999-Matrix.3dsx"}
- if($Cia){
+ if($SplitCia){
+  & $Python tools/cia_pack.py --split
+  if($LASTEXITCODE){throw 'Split CIA assembly failed'}
+  $name='999-Split.cia'
+ }elseif($Cia){
   & $Python tools/cia_pack.py
   if($LASTEXITCODE){throw 'CIA assembly failed'}
   $name='999-Native.cia'

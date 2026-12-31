@@ -516,13 +516,26 @@ int main(void) {
     return 2;
   }
   fsInit();
+#ifdef SPLIT_CIA
+  if (!openVolume()) {
+    sdWarning();
+    sdClose();
+    C2D_Fini();
+    C3D_Fini();
+    gfxExit();
+    return 3;
+  }
+#endif
   if (!startAudio()) {
+#ifdef SPLIT_CIA
+    sdClose();
+#endif
     C2D_Fini();
     C3D_Fini();
     gfxExit();
     return 0;
   }
-#ifdef IMAGE_BUILD
+#if defined(IMAGE_BUILD) && !defined(SPLIT_CIA)
   if (!openVolume())
     return 3;
 #endif
@@ -821,7 +834,11 @@ int main(void) {
       assetClose(banks[i]);
   closeCinema();
 #ifdef IMAGE_BUILD
+#ifdef SPLIT_CIA
+  sdClose();
+#else
   FSFILE_Close(imageFile);
+#endif
   for (int j = 0; j < IMAGE_BANKS; j++)
     free(positions[j]);
 #endif

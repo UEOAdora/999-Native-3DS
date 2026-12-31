@@ -4,6 +4,11 @@ from PIL import Image, ImageDraw
 from story_font import menu_face
 
 labels = {
+    "sd_jp": "日语配音数据包缺失或版本不符",
+    "sd_en": "英语配音数据包缺失或版本不符",
+    "sd_path": "SD:/3ds/Nonary999/",
+    "sd_help": "请补齐对应数据包后重新启动。",
+    "sd_back": "按 B 退出，存档不受影响。",
     "title": "音频暂不可用",
     "missing": "未找到 DSP 固件",
     "read": "无法读取 DSP 固件，请检查 SD 卡",

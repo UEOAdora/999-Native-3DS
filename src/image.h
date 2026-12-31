@@ -10,12 +10,15 @@ static struct {
   u32 magic, version, size, count;
   ImageEntry entries[IMAGE_BANKS];
 } volume;
+static u32 *positions[IMAGE_BANKS];
+#ifdef SPLIT_CIA
+#include "sd_media.h"
+#else
 static Handle imageFile;
 #ifdef CIA_BUILD
 // makerom places the standalone volume inside the installed title's RomFS.
 static u64 imageBase;
 #endif
-static u32 *positions[IMAGE_BANKS];
 static int imageRead(u32 at, void *data, u32 size) {
   u32 got = 0;
   u64 offset = at;
@@ -25,7 +28,14 @@ static int imageRead(u32 at, void *data, u32 size) {
   return R_SUCCEEDED(FSFILE_Read(imageFile, &got, offset, data, size)) &&
          got == size;
 }
+#endif
 static int openVolume(void) {
+#ifdef SPLIT_CIA
+  if (!sdCheck())
+    return 0;
+  u64 size = SD_TOTAL;
+  Result r = 0;
+#else
   const u32 empty[3] = {0};
   FS_Path path = {PATH_BINARY, sizeof empty, empty};
   Result r = FSUSER_OpenFileDirectly(&imageFile, ARCHIVE_ROMFS,
@@ -50,6 +60,7 @@ static int openVolume(void) {
     imageBase = hdr.fileDataOff + file.dataOff;
     size = file.dataSize;
   }
+#endif
 #endif
   if (R_FAILED(r) || !imageRead(4096, &volume, sizeof volume) ||
       volume.magic != 0x3953464E ||

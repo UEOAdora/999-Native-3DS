@@ -6,6 +6,10 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text with Japanese voices by default. Use `-Image -Voice en` or `-Cia -Voice en` for English voices and separate saves. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
+[Beta 0.4.12 更新日志](CHANGELOG.md#beta-0412-分包测试版) · 新增[小体积 CIA 与 SD 数据包](#小体积-cia-与-sd-数据包)。保留原存档，资源不变时只需更新约 39 MiB 的 CIA。
+
+[Beta 0.4.11 更新日志](CHANGELOG.md#beta-0411) · 修复赌场门锁显示，改进货物室数字锁的输入反馈。
+
 [Beta 0.4.10 更新日志](CHANGELOG.md#beta-0410) · 修复蒸汽机房转盘换位、对齐与通关判定，恢复多处原版机关素材。
 
 [Beta 0.4.9 更新日志](CHANGELOG.md#beta-049) · 启动时检查 DSP 固件，异常时可以重新检测或静音继续。
@@ -84,6 +88,32 @@ py -3.12 -m venv .venv
 默认日配（`-Voice jp`）。中文界面搭配英文配音可运行 `./Build.ps1 -Image -Voice en` 或 `./Build.ps1 -Cia -Voice en`。两种语言的构建输出文件名相同，切换前请另存成品，建议分别使用独立构建目录。英配 CIA 使用独立应用 ID。英配存档以 `native999-eng-` 开头，日配以 `native999-a01-` 开头。同一配音的 3DSX 与 CIA 在同一模拟 SD 卡上共用进度，请先备份。
 
 后续仅改运行时代码时可用 `./Build.ps1 -Image` 复用缓存。构建脚本也接受 `-Python` 和 `-Zig` 指定工具路径。单文件版约 3.29 GiB，内含个人本地导入的资源，请勿提交至 Git。
+
+### 小体积 CIA 与 SD 数据包
+
+#### 第一次使用或从单文件版切换
+
+1. 完全退出游戏。将 SD 卡根目录的 `native999-*.bin` 全部备份到电脑，包含进度、流程图和设置。保留卡上旧存档。
+2. 选择与旧存档相同的配音。jp 是中文日配，en 是中文英配。两种配音各自保存进度。
+3. 将所选目录下 SD 内的 3ds 文件夹合并到卡根目录。模拟器内的目标路径是 `sdmc/3ds/Nonary999/`，实机路径是 `SD:/3ds/Nonary999/`。该目录下直接放置 .bin 文件和清单。保留原有 3ds 文件夹的其他内容，不要多套一层 SD 文件夹。
+4. 安装同配音小 CIA。它与同配音原 CIA 使用相同的应用 ID，请勿提前卸载。原 3DSX 玩家也可直接使用同一张卡上的旧档。模拟器需使用同一个虚拟 SD 目录。
+5. 进入“继续游戏”或“读取存档”确认原进度。若找不到，请先退出并核对配音、卡根目录及备份，不要先保存新游戏。
+
+#### 后续更新
+
+- 仅有程序改动时，直接覆盖安装同配音的新 CIA。
+- 有增量包时，先核对起始版本和配音，再将增量 SD 内的 3ds 文件夹合并到原卡，最后安装配套 CIA。跨版本或缺少基线时，请用对应的完整数据包。不要清空旧资源文件夹，两种配音可能共用文件。
+- 分包不会减少首次需要复制的资源总量。首次切换时请预留足够空间，原 CIA 被替换前旧版仍占空间。
+- 游戏启动仅快速检查文件、长度与标识。需要完整校验时，在电脑上使用 `tools/sd_update.py` 检查完整数据包或卡根目录。
+
+#### 分包构建及增量导出
+
+沿用单文件构建的本地资源与画质选项，为每个版本和配音指定独立的输出目录。程序输出为 `local/999-Split.cia`。以下示例使用日配，英配请改用 en 和独立目录。保留同配音上一版清单。增量导出会校验新版全包，只将新增资源块与清单写入空的输出目录。若工具报告 `No new blocks. CIA-only update.`，已装有该基线数据的玩家只需更新 CIA。资源索引已编入 CIA，玩家无需运行脚本。
+
+    ./Build.ps1 -SplitCia -Voice jp -DataRoot local/jp/SD
+    python tools/sd_update.py jp local/jp/SD
+    python tools/sd_update.py jp local/jp/SD --previous local/old/SD/3ds/Nonary999/jp.json --output local/patch/SD
+    python tools/test_sd_pack.py
 
 ### 可选的本地超分
 
