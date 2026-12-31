@@ -505,7 +505,9 @@ static void button(u32 k) {
 #endif
 #endif
 #endif
+#include <mbedtls/sha256.h>
 #include "audio_init.h"
+#include "audio_prompt.h"
 int main(void) {
   gfxInitDefault();
   note("boot");
@@ -513,15 +515,13 @@ int main(void) {
     note("gpu-error");
     return 2;
   }
-  audio = initGameAudio();
-  if (audio) {
-    buffer = linearAlloc(MAX_SPEECH * 2);
-    if (!buffer)
-      return 1;
-    ndspSetOutputMode(NDSP_OUTPUT_STEREO);
-    ndspChnReset(0);
-  }
   fsInit();
+  if (!startAudio()) {
+    C2D_Fini();
+    C3D_Fini();
+    gfxExit();
+    return 0;
+  }
 #ifdef IMAGE_BUILD
   if (!openVolume())
     return 3;
@@ -810,6 +810,7 @@ int main(void) {
     for (int i = 1; i < LEN(ch); i++)
       stopChannel(i);
     ndspExit();
+    releaseDspImage();
     linearFree(buffer);
   }
   for (int i = 0; i < LEN(banks); i++)

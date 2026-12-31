@@ -159,6 +159,8 @@ try {
  }
  & $Python tools/menu_assets.py
  if($LASTEXITCODE){throw 'Menu font build failed'}
+ & $Python tools/dsp_labels.py
+ if($LASTEXITCODE){throw 'Audio prompt build failed'}
  if($FaceRun){$StairsRun=$true}
  if($StairsRun -and $HallRun){throw "Select one start point"}
  if($MatrixRun){$CampaignRun=$true}
@@ -212,9 +214,9 @@ try {
  $ld=$ld.Replace('data   PT_LOAD FLAGS(6)','tls PT_TLS FLAGS(4); data   PT_LOAD FLAGS(6)').Replace('.bss ALIGN(4)', '.bss ALIGN(8)')
  $ld=$ld -replace '(?s)(\.t(?:data|bss) : ALIGN\(4\).*?\} : data)','$1 :tls'
  $ld | Set-Content local/link.ld -Encoding ascii
-& $Zig cc -target arm-freestanding-eabihf -mcpu=mpcore -marm -fno-pic -ffreestanding -D__3DS__ -DARM11 $flags -isystem "$a/include" -I "$d/libctru/include" -Ilocal -O2 -ffunction-sections -fdata-sections -c src/main.c -o local/main.o
+& $Zig cc -target arm-freestanding-eabihf -mcpu=mpcore -marm -fno-pic -ffreestanding -D__3DS__ -DARM11 $flags -isystem "$a/include" -I "$d/libctru/include" -I "$d/portlibs/3ds/include" -Ilocal -O2 -ffunction-sections -fdata-sections -c src/main.c -o local/main.o
 if($LASTEXITCODE){throw 'compile'}
-& $Zig ld.lld -m armelf -T "local/link.ld" --emit-relocs --gc-sections "$l/3dsx_crt0.o" "$g/crti.o" "$g/crtbegin.o" local/main.o "$d/libctru/lib/libcitro2d.a" "$d/libctru/lib/libcitro3d.a" "$d/portlibs/3ds/lib/libturbojpeg.a" "$d/portlibs/3ds/lib/liblz4.a" "$d/libctru/lib/libctru.a" "$l/libm.a" "$l/libc.a" "$l/libsysbase.a" "$g/libgcc.a" "$g/crtend.o" "$g/crtn.o" -o local/main.elf
+& $Zig ld.lld -m armelf -T "local/link.ld" --emit-relocs --gc-sections "$l/3dsx_crt0.o" "$g/crti.o" "$g/crtbegin.o" local/main.o "$d/libctru/lib/libcitro2d.a" "$d/libctru/lib/libcitro3d.a" "$d/portlibs/3ds/lib/libturbojpeg.a" "$d/portlibs/3ds/lib/liblz4.a" "$d/portlibs/3ds/lib/libmbedcrypto.a" "$d/libctru/lib/libctru.a" "$l/libm.a" "$l/libc.a" "$l/libsysbase.a" "$g/libgcc.a" "$g/crtend.o" "$g/crtn.o" -o local/main.elf
 if($LASTEXITCODE){throw 'link'}
 
 

@@ -6,7 +6,7 @@
 
 > **English** · Unofficial source-only project for Azahar on Windows. Build locally with your own compatible ACG Chinese DS copy and PC game data. Chinese text with Japanese voices by default. Use `-Image -Voice en` or `-Cia -Voice en` for English voices and separate saves. No game files or prebuilt image are distributed. Physical 3DS hardware is unsupported.
 
-[Beta 0.4.8 更新日志](CHANGELOG.md#beta-048) · 日配、英配的 CIA 和 3DSX 均加入 DSP 启动保护。老款 3DS 实机仍待复测。
+[Beta 0.4.9 更新日志](CHANGELOG.md#beta-049) · 启动时检查 DSP 固件，异常时可以重新检测或静音继续。
 
 [Beta 0.4.6 更新日志](CHANGELOG.md#beta-046) · 修复赌场 2 号老虎机取卡，支持为 3DSX 和 CIA 选择英文配音。
 
@@ -35,7 +35,13 @@
 
 已测试 Windows x64、Python 3.12 和 Azahar 2127.1.1（DSP HLE）。默认单文件版为 3DSX，另可构建实验性 CIA。CIA 已在 Azahar 验证安装和启动，尚未在 3DS 实机验证。
 
-**音频启动排查**　程序优先使用 libctru 加载本机 DSP 组件。实机缺少组件时会尝试静音运行。若启动后无声，请检查 SD 卡上的 `/3ds/dspfirm.cdc` 是否为本机正常导出的文件。模拟器专用的占位数据仅在识别到 Citra 或 Azahar 且找不到组件时使用。
+**音频启动排查**　实机启动时检查 SD 卡上的 `/3ds/dspfirm.cdc`。若提示固件缺失、读取或校验失败，请在本机重新导出固件。
+
+1. 按 **L + 十字键下 + SELECT** 打开 Rosalina（如改过快捷键，请用自定义组合）。
+2. 选择 **Miscellaneous options… → Dump DSP firmware**。等待导出成功，再按 B 退出 Rosalina。
+3. 回到提示页按 **A** 重新检测。也可以按 **B** 静音继续，或触摸对应按钮。静音仅本次有效，下次启动会重新检测。
+
+若提示音频初始化失败，先重启主机。校验通过代表文件结构及分段数据通过检查，无法保证系统服务、扬声器或音量设置正常。Citra 和 Azahar 可在没有固件文件时使用模拟器音频。请勿在实机放入空白占位文件。
 
 如遇 ARM11 异常，请记录是在安装器写入期间、选中 HOME 图标时，还是启动后发生，并保留安装器名称、配音版本、文件校验值和按 A 保存的崩溃转储。若游戏尚未启动，游戏内音频初始化尚未执行。
 
@@ -61,7 +67,8 @@ workspace/
       opt/devkitpro/
         devkitARM/              GCC 16.1.0，包含 ARMv6K FPU 库和 3dsx.ld
         libctru/                含 libctru、Citro2D、Citro3D
-        portlibs/3ds/lib/       libturbojpeg.a 和 liblz4.a
+        portlibs/3ds/include/   mbedtls/sha256.h（mbedTLS 2.x）
+        portlibs/3ds/lib/       libturbojpeg.a、liblz4.a 和 libmbedcrypto.a
 ```
 
 ```powershell
