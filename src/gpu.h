@@ -1,5 +1,14 @@
 #include <citro2d.h>
 static C3D_RenderTarget *screens[2];
+static u64 gearHold;
+enum { GEAR_SMALL = 92, GEAR_LARGE = 144 };
+static int gearScreenX(int x, int size) {
+  return (size == GEAR_SMALL ? 160 : 200) +
+         (x - (size == GEAR_SMALL ? 480 : 464)) * size / 240;
+}
+static int gearScreenY(int y, int size) {
+  return size == GEAR_SMALL ? y*size/240 : 120+(y-255)*size/240;
+}
 static C3D_Tex previous;
 static int previousId = -1;
 static C3D_Tex backgrounds[2], uiTex[2], atlas;

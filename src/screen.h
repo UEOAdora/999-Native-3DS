@@ -237,6 +237,15 @@ static u32 touch(int x, int y) {
 }
 static void render(void) {
   beginUI();
+  if (gearHold) {
+    int bg = picture;
+    for (int i = 0; i < LEN(devicePictures); ++i)
+      if (devicePictures[i].scene == MINI_B31_GEAR)
+        bg = devicePictures[i].fn;
+    gearStack();
+    present(bg, bg);
+    return;
+  }
   if (chart) {
     drawChart();
     present(-1, -1);

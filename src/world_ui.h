@@ -228,15 +228,25 @@ static u32 worldTouch(int x, int y) {
     return KEY_A;
   }
   if (device == MINI_B11_PIANO) {
+    if (y<30 || y>=198) return 0;
     cur = x / 40;
     return KEY_A;
   }
   if (device == MINI_A11_TRICKINGPICTURE) {
-    cur = y >= 112 ? 2 : x < 160 ? 0 : 1;
+    if (abs(x-160)<=18 && abs(y-46)<=15) {cur=0;return KEY_X;}
+    if (abs(x-220)<=14 && abs(y-105)<=18) {cur=1;return KEY_X;}
+    if (abs(x-160)<=17 && abs(y-105)<=15) {cur=2;return KEY_X;}
+    if(x<77 || x>=243 || y<21 || y>=187 || (x<160 && y>=104))
+      return 0;
+    cur=y>=104 ? 2 : x>=160;
     return KEY_A;
   }
-  if (devicePin() >= 0 && y >= 65 && y < 180) {
-    cur = x / 64 + (y >= 122 ? 5 : 0);
+  if (devicePin() >= 0) {
+    int i=padTarget(padType(),x,y);
+    if (i<0) return 0;
+    if (i==10) return KEY_L;
+    if (i==11) return KEY_X;
+    cur=i;
     return KEY_A;
   }
   return 0;
@@ -348,7 +358,12 @@ static void worldInput(u32 k) {
       return;
     }
     int size = deviceSize();
-    cur = (cur + dx +
+    if (devicePin()>=0 && (dx || dy))
+      cur=padMove(cur,dx,dy);
+    else if (device==MINI_A41_PASSWORD && (dx || dy))
+      cur=keyboardMove(cur,dx,dy);
+    else
+      cur = (cur + dx +
            dy * (extendedSize() && size > 5 && boardColumns() != size
                      ? boardColumns()
                  : size == 81 ? 9
@@ -356,8 +371,11 @@ static void worldInput(u32 k) {
                               : 1) +
            size) %
           size;
-    if (k & (KEY_A | KEY_X))
+    if (k & (KEY_A | KEY_X)) {
       machineStep(!!(k & KEY_X));
+      if (device == MINI_B31_GEAR && mode == PLAY && world.v[WV_FLASH_RESULT])
+        gearHold = osGetTime() + 1000;
+    }
   }
 }
 static void worldDraw(int *t, int *b) {
@@ -463,6 +481,12 @@ static void worldDraw(int *t, int *b) {
     centerText(bot, digitLabels[files], 182, 181, GOLD);
     return;
   }
+  if (device == MINI_B31_GEAR) {
+    *b = *t;
+    gearStack();
+    drawDeviceKeys();
+    return;
+  }
   if (extendedSize()) {
     *b = -1;
     drawBoard();
@@ -472,8 +496,9 @@ static void worldDraw(int *t, int *b) {
     *t = W_BG2_MAIN;
     *b = -1;
     box(bot, 0, 0, 320, 211, INK);
+    controlAt(ART_PICBG,0,14,0);
     for (int j = 0; j < 3; j++) {
-      int x = j == 2 ? 118 : 65 + j * 106, y = j == 2 ? 119 : 14;
+      int x = j == 0 ? 77 : 160, y = j == 2 ? 104 : 21;
       const u16 *data = (const u16 *)(artAt(tileArt[tile[j]]));
       for (int r = 0; r < 84; r++)
         for (int c = 0; c < 84; c++) {
@@ -489,9 +514,13 @@ static void worldDraw(int *t, int *b) {
         }
       outline(bot, x - 2, y - 2, 88, 88, j == cur ? GOLD : WHITE);
     }
+    controlCenter(ART_PICTURE,160,46);
+    controlCenter(ART_PICTURE+1,160,105);
+    controlCenter(ART_VERTICAL,220,105);
   } else if (device == MINI_B11_PIANO) {
     *t = -1;
-    *b = W_BG_PIANO;
+    *b = -1;
+    box(bot,0,0,320,211,INK);
     const u16 *data = (const u16 *)(artAt(W_SCORE));
     for (int y = 0; y < 109; y++)
       for (int x = 0; x < 384; x++)
@@ -502,10 +531,12 @@ static void worldDraw(int *t, int *b) {
           : playKeys[j] == wANSWER[j] ? AQUA
                                       : 0xf185);
     for (int j = 0; j < 8; j++) {
-      box(bot, j * 40, 30, 39, 168, j == cur ? GOLD : WHITE);
-      centerText(bot, pianoNames[j], j * 40 + 20, 166, INK);
-      if (j != 2 && j != 6 && j != 7)
-        box(bot, 30 + j * 40, 30, 19, 92, INK);
+      controlAt(ART_PIANO+j,j*40,30,0);
+      if (j==cur) box(bot,j*40+3,191,34,5,GOLD);
+    }
+    for (int j=0; j<5; ++j) {
+      int after=j<2?j:j+1;
+      controlAt(ART_BLACK+j,28+after*40,30,0);
     }
     if (used == 16 && wrong)
       centerText(top, W_UI_24, 200, 200, GOLD);
@@ -554,13 +585,12 @@ static void worldDraw(int *t, int *b) {
       outline(bot, x, 57, w, 98, cur == i ? GOLD : SEA);
       if (cur == i)
         outline(bot, x - 1, 56, w + 2, 100, GOLD);
-      if (slot && banks[7])
-        puzzlePiece(bot, suits, LEN(suits), i, x + (w - 64) / 2, 61, 64, 64, 0);
+      int base=slot?ART_SLOT:device==MINI_B12_BACCARAT?ART_CARD:
+               device==MINI_B12_EXITLOCKINGDEVICE1?ART_EXIT1:ART_EXIT2;
+      if (own)
+        controlCenter(base+i,x+w/2,slot?102:94);
       else
-        centerText(bot, digitLabels[i + (slot ? 1 : 2)], x + w / 2, 92,
-                   at >= 0 ? WHITE
-                   : own   ? INK
-                           : 0x52ac);
+        centerText(bot,digitLabels[i+2],x+w/2,92,0x52ac);
       if (at >= 0)
         centerText(bot, digitLabels[at + 1], x + w / 2, 129, GOLD);
     }
@@ -571,17 +601,8 @@ static void worldDraw(int *t, int *b) {
         centerText(bot, digitLabels[typed[i] + (slot ? 1 : 2)], 140 + i * 20,
                    170, AQUA);
   } else if (devicePin() >= 0) {
-    *b = W_BG_NYURYOKU;
-    panel(20, 7, 280, 45);
-    for (int j = 0; j < used; j++)
-      worldText(bot, digitLabels[typed[j]], 82 + j * 23, 20, GOLD);
-    if (wrong)
-      centerText(bot, W_UI_24, 160, 20, GOLD);
-    for (int i = 0; i < 10; i++) {
-      int x = i % 5 * 64, y = 65 + i / 5 * 57;
-      panel(x, y, 63, 56);
-      centerText(bot, digitLabels[i], x + 31, y + 18, i == cur ? GOLD : WHITE);
-    }
+    *b = -1;
+    drawPad();
   } else {
     panel(8, 80, 304, 60);
     centerText(bot, W_UI_21, 160, 99, GOLD);

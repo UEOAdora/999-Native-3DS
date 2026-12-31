@@ -140,6 +140,15 @@ enum { SCENE_BYTES = 1024 * 544 / 2 };
 static void drawStoryScene(C3D_Tex *tex, int lower, int id, int slot,
                            C2D_ImageTint *opacity) {
   static C3D_Tex surface[3][4];
+  if ((gearHold || (mode == MACHINE && device == MINI_B31_GEAR)) &&
+      slot < 2 && !opacity && id >= 0x74000000) {
+    C3D_Tex *view = &surface[slot][0];
+    *view = sceneTexture(tex, tex->data);
+    int size = lower ? GEAR_SMALL : GEAR_LARGE;
+    draw(view, 0, 0, 960, 544, gearScreenX(0,size), gearScreenY(0,size),
+         4*size, 544.f*size/240);
+    return;
+  }
   const CameraImage *cam = cameraImage(id);
   int nx = 1, ny = 1, width = 960, height = 544;
   int srcW = lower ? 724 : 906, baseX = (960 - srcW) / 2, baseY = 0;

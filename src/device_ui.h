@@ -1,3 +1,4 @@
+#include "device_layout.h"
 // Render and hit-test the same ordered list. An old fixed left reset
 // zone could erase a puzzle when touching its displayed A action.
 typedef struct {
@@ -23,7 +24,7 @@ static int deviceKeys(DeviceKey *keys) {
     break;
   case MINI_B31_GEAR:
     first = rotateKey;
-    second = gearHelp;
+    second = swapKey;
     break;
   case MINI_A11_TRICKINGPICTURE:
     first = rotateKey;
@@ -90,10 +91,38 @@ static int tileRows(void) {
   return (extendedSize() + boardColumns() - 1) / boardColumns();
 }
 static u32 boardTouch(int x, int y) {
-  if (y < 52 || y >= 202 || x < 10 || x >= 310)
+  if (device == MINI_B31_GEAR) {
+    for (int i = 0; i < 3; ++i) {
+      GearArrow a = gearArrows[i];
+      if (x >= a.x && x < a.x+a.w && y >= a.y && y < a.y+a.h) {
+        cur = i;
+        return KEY_X;
+      }
+    }
+    // Hit the visible plate first, including the overlapping edges.
+    for (int i = 2; i >= 0; --i) {
+      int dx = x - gearScreenX(gearX[i], GEAR_SMALL), dy = y - gearScreenY(gearY[i], GEAR_SMALL);
+      if (dx*dx + dy*dy <= GEAR_SMALL*GEAR_SMALL/4) {
+        cur = i;
+        return KEY_A;
+      }
+    }
+    return 0;
+  }
+  if (spatialDevice()) {
+    int index=pointTarget(x,y);
+    if (index<0) return 0;
+    cur=index;
+    return KEY_A;
+  }
+  if (device == MINI_C31_PANEL && (y < 109 || y > 143)) return 0;
+  if ((device == MINI_A32_MORSE || device == MINI_A42_MORSE) &&
+      (y < 94 || y > 158)) return 0;
+  int width=boardWidth(), left=(320-width)/2;
+  if (y < 52 || y >= 202 || x < left || x >= left+width)
     return 0;
   int i = (y - 52) * tileRows() / 150 * boardColumns() +
-          (x - 10) * boardColumns() / 300;
+          (x - left) * boardColumns() / width;
   if (i >= extendedSize())
     return 0;
   if (device == MINI_B32_OSHIGURUMA) {
@@ -112,7 +141,7 @@ static int signalLabel(int val) {
   case MINI_A41_PASSWORD:
     return letters[val];
   case MINI_A31_TELEGRAPH:
-    return switchLabels[23 + val];
+    return switchLabels[27 - val];
   case MINI_A31_HELM:
   case MINI_A42_HELM:
     return directions[val / 45];
@@ -128,14 +157,17 @@ static void boardNumber(int x, int y, int v, int c) {
   } else if (v >= 0)
     centerText(bot, digitLabels[v], x, y, c);
 }
+#include "device_controls.h"
 static void drawBoard(void) {
   int n = extendedSize(), cols = boardColumns(), rows = tileRows();
   const int *ans;
   box(bot, 0, 0, 320, 240, INK);
-  if (banks[7] && device == MINI_B31_GEAR)
-    gearStack();
   box(top, 0, 209, 400, 31, INK);
   centerText(top, nodes[world.node].title, 200, 213, WHITE);
+  if (spatialDevice()) {
+    drawSpatialDevice();
+    return;
+  }
   if (signalLength(&ans)) {
     for (int j = 0; j < used; j++) {
       int step = n == 2 ? 16 : n == 26 ? 35 : 42;
@@ -148,11 +180,6 @@ static void drawBoard(void) {
     }
     if (!used)
       centerText(bot, switchLabels[37], 160, 12, AQUA);
-  } else if (device == MINI_A21_LUCYJOHN) {
-    for (int j = 0; j < 2; j++) {
-      centerText(bot, switchLabels[34 + j], 50 + 160 * j, 13, AQUA);
-      boardNumber(103 + 160 * j, 13, weight(j), GOLD);
-    }
   } else if (device == MINI_A41_CYLINDERLOCK) {
     centerText(bot, switchLabels[13], 160, 12, AQUA);
   } else if (device == MINI_A41_BOOKSHELF) {
@@ -175,8 +202,6 @@ static void drawBoard(void) {
       boardNumber(x + 100, 11, a42_nonarygame_ANSWER[2 * gameRound() + i],
                   GOLD);
     }
-  } else if (device == MINI_B31_GEAR) {
-    centerText(bot, switchLabels[14], 160, 12, AQUA);
   } else if (device == MINI_B32_LOCKINGDEVICE1) {
     for (int j = 0; j < 9; j++)
       boardNumber(40 + 30 * j, 1, j + 1, board[j + 9] ? GOLD : SEA);
@@ -201,91 +226,23 @@ static void drawBoard(void) {
     }
   }
   for (int i = 0; i < n; i++) {
-    int x = 10 + i % cols * 300 / cols, y = 52 + i / cols * 150 / rows,
-        w = 300 / cols - 2, h = 150 / rows - 2;
-    int c = WHITE, fill = PANEL, lab = -1, sub = -1;
-    int v = board[i];
-    switch (device) {
-    case MINI_A21_LUCYJOHN:
-      lab = switchLabels[28 + i];
-      sub = switchLabels[34 + v];
-      if (v)
-        fill = SEA;
-      break;
-    case MINI_B21_LIGHTSOUT:
-      fill = v ? AQUA : PANEL;
-      break;
-    case MINI_A42_CROSS:
-      lab = digitLabels[a42_cross_EACH_PNL_VALUE[i]];
-      if (!v)
-        c = SEA;
-      break;
-    case MINI_A42_NONARYGAME:
-      lab = digitLabels[1 + i];
-      c = v < 0 ? SEA : v == 1 ? GOLD : v == 2 ? AQUA : WHITE;
-      break;
-    case MINI_B31_GEAR:
-      lab = digitLabels[v + 1];
-      sub = angles[board[3 + i]];
-      break;
-    case MINI_B32_LOCKINGDEVICE1:
-      lab = digitLabels[1 + i];
-      for (int j = 0; j < used; j++)
-        if (board[j] == 1 + i)
-          c = GOLD;
-      break;
-    case MINI_B32_LOCKINGDEVICE2:
-      lab = v ? digitLabels[v] : -1;
-      break;
-    case MINI_B32_OSHIGURUMA:
-      fill = v < 0 ? 0x4208 : cartGoal(i) ? SEA : PANEL;
-      if (v == 1) {
-        lab = letters[1];
-        c = cartGoal(i) ? AQUA : GOLD;
-      }
-      if (i == cur)
-        lab = letters[15];
-      break;
-    case MINI_C31_PANEL:
-      lab = v == 101 ? digitLabels[14] : letters[panelLetters[i]];
-      c = v == 101 ? GOLD : WHITE;
-      break;
-    case MINI_A41_CYLINDERLOCK:
-    case MINI_C32_BRAINWAVES1:
-    case MINI_C32_BRAINWAVES2:
-      lab = digitLabels[v];
-      break;
-    case MINI_A41_BOOKSHELF:
-      lab = digitLabels[1 + v];
-      if (i == picked)
-        fill = SEA;
-      break;
-    case MINI_A31_HELM:
-    case MINI_A42_HELM:
-      lab = directions[i];
-      sub = angles[i];
-      break;
-    default:
-      lab = signalLabel(n == 2 ? i + 2 : i);
-      break;
+    int width=boardWidth(), w=width/cols-2, h=150/rows-2;
+    int x=(320-width)/2+i%cols*width/cols, y=52+i/cols*150/rows;
+    int v=board[i], cx=x+w/2, cy=y+h/2;
+    if (device==MINI_C31_PANEL) { y=cy-17; h=34; }
+    if (device==MINI_A32_MORSE || device==MINI_A42_MORSE) { y=cy-32; h=64; }
+    box(bot,x,y,w,h,device==MINI_A41_BOOKSHELF && i==picked?SEA:PANEL);
+    if (!controlTile(i,v,cx,cy) && device==MINI_A41_BOOKSHELF) {
+      if (banks[7])
+        puzzlePiece(bot,spines,LEN(spines),v,cx-10,y+7,20,134,0);
+      else
+        boardNumber(cx,cy-10,1+v,WHITE);
     }
-    box(bot, x, y, w, h, fill);
-    outline(bot, x, y, w, h, cur == i ? GOLD : SEA);
-    if (i == cur)
-      outline(bot, x + 1, y + 1, w - 2, h - 2, GOLD);
-    if (device == MINI_B31_GEAR)
-      caption(bot,
-              i == 0   ? goldHelp
-              : i == 1 ? silverHelp
-                       : copperHelp,
-              x + w / 2, y + 13, cur == i ? GOLD : WHITE);
-    if (device == MINI_A41_BOOKSHELF && banks[7])
-      puzzlePiece(bot, spines, LEN(spines), v, x + w / 2 - 10, y + 7, 20, 134,
-                  0);
-    else if (lab >= 0)
-      centerText(bot, lab, x + w / 2, y + h / 2 - (sub < 0 ? 10 : 22), c);
-    if (sub >= 0)
-      centerText(bot, sub, x + w / 2, y + h / 2 + 2, AQUA);
+    if (i==cur) {
+      outline(bot,x,y,w,h,GOLD);
+      outline(bot,x+1,y+1,w-2,h-2,GOLD);
+    } else if (device==MINI_B32_LOCKINGDEVICE2 || device==MINI_A41_BOOKSHELF)
+      outline(bot,x,y,w,h,SEA);
   }
   if (wrong) {
     box(bot, 0, 0, 320, 47, INK);

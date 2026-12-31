@@ -682,7 +682,10 @@ int main(void) {
           }
         }
       }
+    } else if (gearHold && osGetTime() < gearHold) {
+      // Match the original one-second clear display without blocking audio.
     } else if (mode == PLAY) {
+      gearHold = 0;
       // Only accelerated route tests shorten scripted waits. The playable
       // image and timing builds always finish both the last frame and audio.
 #if defined(TEST_RUN) && !defined(FULL_RUN)

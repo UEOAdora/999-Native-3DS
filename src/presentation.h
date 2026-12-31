@@ -114,11 +114,66 @@ static void puzzlePiece(u16 *fb, const Sprite *src, int n, int i, int x, int y,
         pixel(fb, x + u, y + v, c);
     }
 }
+typedef struct { int offset, bytes, w, h; } ControlImage;
+#include "device_art.h"
+__asm__(".section .rodata.assets,\"a\"\n.balign 4\n.global deviceArt\n"
+        "deviceArt:\n.incbin \"local/device-art.bin\"\n.text");
+extern const char deviceArt[];
+extern int LZ4_decompress_safe(const char *, char *, int, int);
+// Decode only on board changes. Reuse the tile scratch space, invalidating
+// its old sprite-bank key before drawing the next uncompressed piece.
+static void controlAt(int index, int x, int y, int highlight) {
+  if ((unsigned)index >= LEN(controls))
+    return;
+  ControlImage a = controls[index];
+  int bytes = 2*a.w*a.h;
+  spriteCount = 0;
+  if (bytes > sizeof spriteData ||
+      LZ4_decompress_safe(deviceArt+a.offset, (char *)spriteData, a.bytes, bytes) != bytes)
+    return;
+  for (int v=0; v<a.h; ++v)
+    for (int u=0; u<a.w; ++u) {
+      int c=spriteData[v*a.w+u];
+      if (c)
+        pixel(bot,x+u,y+v,highlight && c>0xb000 ? GOLD : c);
+    }
+}
+static void controlCenter(int index, int x, int y) {
+  if ((unsigned)index < LEN(controls))
+    controlAt(index, x-controls[index].w/2, y-controls[index].h/2, 0);
+}
+// PC action.fld uses a 960x544 canvas. Scale the centers and plate
+// diameter together. The top view zooms in without stretching the circles.
+static const int gearX[] = {448, 548, 380}, gearY[] = {181, 303, 329};
+typedef struct { int x, y, w, h; } GearArrow;
+static const GearArrow gearArrows[] = {
+    {60, 24, 42, 52}, {203, 24, 42, 52},
+    {135, 171, 60, 35}};
 static void gearStack(void) {
-  static const int cx[] = {178, 246, 139}, cy[] = {76, 124, 143};
-  for (int dep = 0; dep < 3; dep++)
-    for (int i = 0; i < 3; i++)
-      if (board[i] == dep)
-        puzzlePiece(top, gears, LEN(gears), i, cx[i] - 63, cy[i] - 63, 126, 126,
-                    board[3 + i]);
+  for (int slot = 0; slot < 3; ++slot) {
+    int i = gearAt(slot);
+    if (i < 0)
+      continue;
+    puzzlePiece(top, gears, LEN(gears), i,
+                gearScreenX(gearX[slot], GEAR_LARGE) - GEAR_LARGE/2,
+                gearScreenY(gearY[slot], GEAR_LARGE) - GEAR_LARGE/2,
+                GEAR_LARGE, GEAR_LARGE, board[3+i]);
+    int x = gearScreenX(gearX[slot], GEAR_SMALL);
+    int y = gearScreenY(gearY[slot], GEAR_SMALL);
+    puzzlePiece(bot, gears, LEN(gears), i, x-GEAR_SMALL/2, y-GEAR_SMALL/2,
+                GEAR_SMALL, GEAR_SMALL, board[3+i]);
+    if (cur == slot && !gearHold) {
+      int dx = slot == 0 ? 0 : slot == 1 ? 1 : -1;
+      for (int k = 0; k < 9; ++k) {
+        if (dx)
+          box(bot, x + dx*(48+k), y-k, 1, 1+2*k, GOLD);
+        else
+          box(bot, x-k, y-48-k, 1+2*k, 1, GOLD);
+      }
+    }
+  }
+  for (int i = 0; i < 3 && !gearHold; ++i) {
+    GearArrow a = gearArrows[i];
+    controlAt(ART_ARROWS+i, a.x, a.y, i == cur);
+  }
 }

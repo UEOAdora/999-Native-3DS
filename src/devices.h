@@ -1,6 +1,14 @@
 // The game supplies all initial states, target arrays and per-room variants.
 // Small touch boards use row-major positions. L restores the initial state.
 static int board[32], picked;
+// Depth in the DS action script also selects the position: top, right,
+// left. Angles belong to the plate, while input targets the physical slot.
+static int gearAt(int slot) {
+  for (int i = 0; i < 3; ++i)
+    if (board[i] == slot)
+      return i;
+  return -1;
+}
 static int extendedSize(void) {
   switch (device) {
   case MINI_B21_LIGHTSOUT:
@@ -312,11 +320,20 @@ static void extendedStep(int submit) {
     break;
   case MINI_B31_GEAR:
     if (submit) {
-      int l = (i + 2) % 3, r = i, t = board[l];
-      board[l] = board[r];
-      board[r] = t;
-    } else
-      board[3 + i] = (board[3 + i] + 7) % 8;
+      // The three arrows join the upper-left, upper-right and lower pair.
+      int other = (i + 2) % 3;
+      for (int j = 0; j < 3; ++j) {
+        if (board[j] != i && board[j] != other)
+          continue;
+        board[j] = board[j] == i ? other : i;
+        board[3 + j] = b31_gear_BASIC_ANGLE[j] / 45;
+      }
+    } else {
+      int j = gearAt(i);
+      if (j < 0)
+        return;
+      board[3 + j] = (board[3 + j] + 7) % 8;
+    }
     if (same(board, b31_gear_ANSWER_DEP, 3) && !board[3] && !board[4] &&
         !board[5])
       finishDevice(1);

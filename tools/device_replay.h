@@ -51,11 +51,29 @@ static int solve(int d) {
       if (c31_panel_ANSWER[j] == 101)
         press(j, 0);
   } else if (d == MINI_B31_GEAR) {
-    for (int j = 0; j < 3; j++)
-      while (board[j + 3])
-        press(j, 0);
+    // Wrong move first: changing the upper pair leaves the left plate alone.
+    press(2, 0);
+    press(0, 0);
+    press(1, 1);
+    assert(board[0] == 1 && board[1] == 0 && board[2] == 2);
+    assert(board[3] == 4 && board[4] == 6 && board[5] == 4);
     press(0, 1);
-    press(2, 1);
+    assert(board[0] == 1 && board[1] == 2 && board[2] == 0);
+    assert(board[5] == 5);
+    resetDevice();
+    for (int j = 0; j < 3; ++j)
+      for (int t = 0; t < b31_gear_BASIC_ANGLE[j] / 45; ++t)
+        press(j, 0);
+    assert(mode == MACHINE); // Correct angles, wrong positions.
+    press(0, 1);
+    press(1, 1);
+    // Gold and silver have been reset, and so has copper.
+    assert(board[3] == 4 && board[4] == 6 && board[5] == 5);
+    for (int slot = 0; slot < 3; ++slot) {
+      int steps[] = {6, 5, 4};
+      for (int t = 0; t < steps[slot]; ++t)
+        press(slot, 0);
+    }
   } else if (d == MINI_B32_LOCKINGDEVICE1) {
     const char *s = "127389129346149258124359";
     for (int j = 0; s[j]; j++) {

@@ -185,6 +185,8 @@ def tools_art(rows):
 
 
 def build():
+    from device_art import build_controls
+    build_controls()
     artdir = local / "legacy" / "hud"
     for part in ("source", "3x", "detail"):
         (artdir / part).mkdir(exist_ok=True, parents=True)

@@ -492,8 +492,8 @@ static void machineStep(int action) {
         used = 0;
       }
     } else if (used < (device == MINI_A32_INPUTDEVICE   ? 8
-                       : device == MINI_A12_INPUTDEVICE ? 3
-                                                        : 7)) {
+                       : device == MINI_C21_INPUTDEVICE ? 4
+                                                        : 3)) {
       typed[used++] = cur;
       wrong = 0;
     }
